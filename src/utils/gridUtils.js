@@ -1,15 +1,28 @@
 /**
  * Grid utility functions for the Sketch Helper app
+ * Supports rectangular images with square cells
  */
 
-// Level 0: A-D columns, 1-4 rows
-const LEVEL0_COLS = ['A', 'B', 'C', 'D'];
-const LEVEL0_ROWS = ['1', '2', '3', '4'];
+// Column labels: A-Z, then AA-AZ, etc.
+function getColumnLabel(index) {
+  let label = '';
+  let i = index;
+  do {
+    label = String.fromCharCode(65 + (i % 26)) + label;
+    i = Math.floor(i / 26) - 1;
+  } while (i >= 0);
+  return label;
+}
 
-// Level 1: a-d subcells (top-left, top-right, bottom-left, bottom-right)
+// Row labels: 1, 2, 3, etc.
+function getRowLabel(index) {
+  return String(index + 1);
+}
+
+// Level 1 subcells: a, b, c, d (2x2 within each cell)
 const LEVEL1_SUBCELLS = ['a', 'b', 'c', 'd'];
 
-// Level 2: 1-4 subcells (same order)
+// Level 2 subcells: 1, 2, 3, 4 (2x2 within each level 1 cell)
 const LEVEL2_SUBCELLS = ['1', '2', '3', '4'];
 
 // Line weights for each level
@@ -20,46 +33,74 @@ const LINE_WEIGHTS = {
 };
 
 /**
- * Calculate the grid square area within an image
- * Grid covers a centered square region
+ * Calculate the grid area covering the full image
+ * Returns cell size and counts for columns/rows
  */
 export function calculateGridArea(imageWidth, imageHeight) {
-  const size = Math.min(imageWidth, imageHeight);
-  const left = (imageWidth - size) / 2;
-  const top = (imageHeight - size) / 2;
+  // Base cell count is 4 for the shorter dimension
+  const baseCellCount = 4;
+  const minDimension = Math.min(imageWidth, imageHeight);
+  const cellSize = minDimension / baseCellCount;
 
-  return { left, top, size };
+  // Calculate how many cells fit in each dimension
+  const cols = Math.ceil(imageWidth / cellSize);
+  const rows = Math.ceil(imageHeight / cellSize);
+
+  // Actual grid size (may extend slightly beyond image)
+  const gridWidth = cols * cellSize;
+  const gridHeight = rows * cellSize;
+
+  // Center the grid on the image
+  const left = (imageWidth - gridWidth) / 2;
+  const top = (imageHeight - gridHeight) / 2;
+
+  return {
+    left,
+    top,
+    width: gridWidth,
+    height: gridHeight,
+    cellSize,
+    cols,
+    rows
+  };
 }
 
 /**
- * Get the number of cells per side for a given detail level
+ * Get the number of subdivisions per cell for a given detail level
+ */
+export function getSubdivisionsPerCell(level) {
+  return Math.pow(2, level); // Level 0: 1, Level 1: 2, Level 2: 4
+}
+
+/**
+ * Get total cell count (for backward compatibility)
  */
 export function getCellCount(level) {
-  return Math.pow(2, level + 2); // Level 0: 4, Level 1: 8, Level 2: 16
+  return 4 * getSubdivisionsPerCell(level);
 }
 
 /**
  * Generate a cell label for given coordinates and level
- * @param {number} col - Column index (0-based)
- * @param {number} row - Row index (0-based)
- * @param {number} level - Detail level (0, 1, or 2)
  */
-export function getCellLabel(col, row, level) {
-  // Level 0 base cell
-  const level0Col = Math.floor(col / Math.pow(2, level));
-  const level0Row = Math.floor(row / Math.pow(2, level));
-  let label = LEVEL0_COLS[level0Col] + LEVEL0_ROWS[level0Row];
+export function getCellLabel(col, row, level, gridArea) {
+  const subsPerCell = getSubdivisionsPerCell(level);
+
+  // Base cell coordinates
+  const baseCol = Math.floor(col / subsPerCell);
+  const baseRow = Math.floor(row / subsPerCell);
+
+  let label = getColumnLabel(baseCol) + getRowLabel(baseRow);
 
   if (level >= 1) {
-    // Level 1 subcell
-    const level1Col = Math.floor((col % Math.pow(2, level)) / Math.pow(2, level - 1));
-    const level1Row = Math.floor((row % Math.pow(2, level)) / Math.pow(2, level - 1));
+    // Level 1 subcell (2x2 within base cell)
+    const level1Col = Math.floor((col % subsPerCell) / (subsPerCell / 2));
+    const level1Row = Math.floor((row % subsPerCell) / (subsPerCell / 2));
     const level1Index = level1Row * 2 + level1Col;
     label += '-' + LEVEL1_SUBCELLS[level1Index];
   }
 
   if (level >= 2) {
-    // Level 2 subcell
+    // Level 2 subcell (2x2 within level 1 cell)
     const level2Col = col % 2;
     const level2Row = row % 2;
     const level2Index = level2Row * 2 + level2Col;
@@ -78,65 +119,50 @@ export function getLineWeight(level) {
 
 /**
  * Determine the grid level of a line at a specific position
- * Used to determine line thickness when drawing
- * @param {number} index - Line index
- * @param {number} totalLines - Total number of lines at current detail level
- * @param {number} currentLevel - Current detail level
- * @returns {number} The effective level (0, 1, or 2) for line thickness
  */
-export function getLineLevel(index, totalLines, currentLevel) {
+export function getLineLevel(index, subsPerCell, currentLevel) {
   if (currentLevel === 0) return 0;
-
-  const cellsAtLevel0 = 4;
-  const cellsAtLevel1 = 8;
-
-  // Check if this line aligns with Level 0 boundaries
-  const cellSizeAtLevel0 = totalLines / cellsAtLevel0;
-  if (index % cellSizeAtLevel0 === 0) return 0;
-
+  if (index % subsPerCell === 0) return 0;
   if (currentLevel === 1) return 1;
-
-  // Check if this line aligns with Level 1 boundaries
-  const cellSizeAtLevel1 = totalLines / cellsAtLevel1;
-  if (index % cellSizeAtLevel1 === 0) return 1;
-
+  if (index % (subsPerCell / 2) === 0) return 1;
   return 2;
 }
 
 /**
  * Generate grid lines data for rendering
- * @param {object} gridArea - { left, top, size }
- * @param {number} level - Detail level (0, 1, or 2)
  */
 export function generateGridLines(gridArea, level) {
-  const { left, top, size } = gridArea;
-  const cellCount = getCellCount(level);
-  const cellSize = size / cellCount;
+  const { left, top, cellSize, cols, rows } = gridArea;
+  const subsPerCell = getSubdivisionsPerCell(level);
+  const subCellSize = cellSize / subsPerCell;
+
+  const totalCols = cols * subsPerCell;
+  const totalRows = rows * subsPerCell;
 
   const lines = [];
 
   // Vertical lines
-  for (let i = 0; i <= cellCount; i++) {
-    const x = left + i * cellSize;
-    const lineLevel = getLineLevel(i, cellCount, level);
+  for (let i = 0; i <= totalCols; i++) {
+    const x = left + i * subCellSize;
+    const lineLevel = getLineLevel(i, subsPerCell, level);
     lines.push({
       x1: x,
       y1: top,
       x2: x,
-      y2: top + size,
+      y2: top + rows * cellSize,
       level: lineLevel,
       weight: getLineWeight(lineLevel)
     });
   }
 
   // Horizontal lines
-  for (let i = 0; i <= cellCount; i++) {
-    const y = top + i * cellSize;
-    const lineLevel = getLineLevel(i, cellCount, level);
+  for (let i = 0; i <= totalRows; i++) {
+    const y = top + i * subCellSize;
+    const lineLevel = getLineLevel(i, subsPerCell, level);
     lines.push({
       x1: left,
       y1: y,
-      x2: left + size,
+      x2: left + cols * cellSize,
       y2: y,
       level: lineLevel,
       weight: getLineWeight(lineLevel)
@@ -148,27 +174,28 @@ export function generateGridLines(gridArea, level) {
 
 /**
  * Generate cell labels data for rendering
- * @param {object} gridArea - { left, top, size }
- * @param {number} level - Detail level (0, 1, or 2)
  */
 export function generateCellLabels(gridArea, level) {
-  const { left, top, size } = gridArea;
-  const cellCount = getCellCount(level);
-  const cellSize = size / cellCount;
+  const { left, top, cellSize, cols, rows } = gridArea;
+  const subsPerCell = getSubdivisionsPerCell(level);
+  const subCellSize = cellSize / subsPerCell;
+
+  const totalCols = cols * subsPerCell;
+  const totalRows = rows * subsPerCell;
 
   const labels = [];
 
-  for (let row = 0; row < cellCount; row++) {
-    for (let col = 0; col < cellCount; col++) {
-      const x = left + col * cellSize;
-      const y = top + row * cellSize;
-      const label = getCellLabel(col, row, level);
+  for (let row = 0; row < totalRows; row++) {
+    for (let col = 0; col < totalCols; col++) {
+      const x = left + col * subCellSize;
+      const y = top + row * subCellSize;
+      const label = getCellLabel(col, row, level, gridArea);
 
       labels.push({
         x,
         y,
         label,
-        cellSize
+        cellSize: subCellSize
       });
     }
   }

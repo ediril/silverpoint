@@ -1,7 +1,25 @@
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect } from 'react';
 import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
-import { calculateGridArea, generateGridLines, generateCellLabels, getCellCount } from '../utils/gridUtils';
+import { calculateGridArea, generateGridLines, generateCellLabels, getSubdivisionsPerCell } from '../utils/gridUtils';
+
+// Manual contrast adjustment for browsers that don't support ctx.filter (Safari/WebKit)
+function applyContrast(ctx, width, height, contrast) {
+  if (contrast === 1) return; // No change needed
+
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+
+  // Contrast formula: newValue = ((value - 128) * contrast) + 128
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = Math.max(0, Math.min(255, ((data[i] - 128) * contrast) + 128));     // R
+    data[i + 1] = Math.max(0, Math.min(255, ((data[i + 1] - 128) * contrast) + 128)); // G
+    data[i + 2] = Math.max(0, Math.min(255, ((data[i + 2] - 128) * contrast) + 128)); // B
+    // Alpha unchanged
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
 
 /**
  * Main canvas component for rendering image and grid overlay
@@ -26,23 +44,17 @@ export function Canvas({
 }) {
   const canvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const animationFrameRef = useRef(null);
 
-  // Store container dimensions in a ref to avoid re-creating render callback
-  const containerSizeRef = useRef({ width: 0, height: 0 });
-  if (containerRect.width && containerRect.height) {
-    containerSizeRef.current = { width: containerRect.width, height: containerRect.height };
-  }
-
-  // Render everything to canvas
-  const render = useCallback(() => {
+  // Single effect that renders whenever any dependency changes
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
-    const { width, height } = containerSizeRef.current;
-
+    const width = containerRect.width;
+    const height = containerRect.height;
     if (!width || !height) return;
+
+    const ctx = canvas.getContext('2d');
 
     // Set canvas size to match container
     canvas.width = width;
@@ -61,58 +73,45 @@ export function Canvas({
     ctx.translate(panOffset.x, panOffset.y);
     ctx.scale(zoom, zoom);
 
-    // 1. Draw processed image (or original if no processing)
-    if (processedImage) {
-      // Create a temporary canvas for the processed image
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = processedImage.width;
-      tempCanvas.height = processedImage.height;
-      const tempCtx = tempCanvas.getContext('2d');
-      tempCtx.putImageData(processedImage, 0, 0);
-      ctx.drawImage(tempCanvas, 0, 0);
-    } else {
-      ctx.drawImage(image, 0, 0);
-    }
-
-    // 2. Draw edge overlay (if enabled)
+    // 1. Draw image or edge map
     if (edgeMap) {
+      // When showing edges, draw white background then edges (hide original image)
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, imageDimensions.width, imageDimensions.height);
+
       const edgeCanvas = document.createElement('canvas');
       edgeCanvas.width = edgeMap.width;
       edgeCanvas.height = edgeMap.height;
       const edgeCtx = edgeCanvas.getContext('2d');
       edgeCtx.putImageData(edgeMap, 0, 0);
       ctx.drawImage(edgeCanvas, 0, 0);
+    } else {
+      // Draw processed image (or original if no processing)
+      // Use offscreen canvas for contrast (works in all browsers including WebKit/Safari)
+      const offscreen = document.createElement('canvas');
+      offscreen.width = imageDimensions.width;
+      offscreen.height = imageDimensions.height;
+      const offCtx = offscreen.getContext('2d');
+
+      // Draw source image to offscreen canvas
+      if (processedImage) {
+        offCtx.putImageData(processedImage, 0, 0);
+      } else {
+        offCtx.drawImage(image, 0, 0);
+      }
+
+      // Apply contrast manually (WebKit doesn't support ctx.filter)
+      if (contrast !== 1) {
+        applyContrast(offCtx, imageDimensions.width, imageDimensions.height, contrast);
+      }
+
+      ctx.drawImage(offscreen, 0, 0);
     }
 
-    // Calculate grid area
+    // Calculate grid area (now covers full image)
     const gridArea = calculateGridArea(imageDimensions.width, imageDimensions.height);
 
-    // 3. Draw dim overlay on non-grid margins
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-
-    // Left margin
-    if (gridArea.left > 0) {
-      ctx.fillRect(0, 0, gridArea.left, imageDimensions.height);
-    }
-
-    // Right margin
-    const rightMarginStart = gridArea.left + gridArea.size;
-    if (rightMarginStart < imageDimensions.width) {
-      ctx.fillRect(rightMarginStart, 0, imageDimensions.width - rightMarginStart, imageDimensions.height);
-    }
-
-    // Top margin
-    if (gridArea.top > 0) {
-      ctx.fillRect(gridArea.left, 0, gridArea.size, gridArea.top);
-    }
-
-    // Bottom margin
-    const bottomMarginStart = gridArea.top + gridArea.size;
-    if (bottomMarginStart < imageDimensions.height) {
-      ctx.fillRect(gridArea.left, bottomMarginStart, gridArea.size, imageDimensions.height - bottomMarginStart);
-    }
-
-    // 4 & 5. Draw grid lines and labels (if enabled)
+    // Draw grid lines and labels (if enabled)
     if (gridEnabled) {
       ctx.globalAlpha = gridOpacity;
 
@@ -125,7 +124,7 @@ export function Canvas({
       lines.forEach(line => {
         ctx.beginPath();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.lineWidth = line.weight / zoom; // Adjust for zoom to keep consistent appearance
+        ctx.lineWidth = line.weight / zoom;
         ctx.moveTo(line.x1, line.y1);
         ctx.lineTo(line.x2, line.y2);
         ctx.stroke();
@@ -133,11 +132,11 @@ export function Canvas({
 
       // Draw cell labels
       const labels = generateCellLabels(gridArea, gridLevel);
-      const cellCount = getCellCount(gridLevel);
-      const cellSize = gridArea.size / cellCount;
+      const subsPerCell = getSubdivisionsPerCell(gridLevel);
+      const subCellSize = gridArea.cellSize / subsPerCell;
 
       // Calculate font size based on cell size (readable but not dominant)
-      const fontSize = Math.max(8, Math.min(cellSize * 0.2, 16)) / zoom;
+      const fontSize = Math.max(8, Math.min(subCellSize * 0.2, 16)) / zoom;
 
       labels.forEach(labelData => {
         const { x, y, label } = labelData;
@@ -152,32 +151,7 @@ export function Canvas({
     }
 
     ctx.restore();
-  }, [image, processedImage, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel]);
-
-  // Render on changes using requestAnimationFrame
-  useEffect(() => {
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-    animationFrameRef.current = requestAnimationFrame(render);
-
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [render]);
-
-  // Re-render when container size changes
-  useEffect(() => {
-    if (containerRect.width && containerRect.height) {
-      containerSizeRef.current = { width: containerRect.width, height: containerRect.height };
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-      animationFrameRef.current = requestAnimationFrame(render);
-    }
-  }, [containerRect.width, containerRect.height, render]);
+  }, [image, processedImage, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel, contrast, containerRect.width, containerRect.height]);
 
   // Handle wheel event with passive: false
   useEffect(() => {
@@ -245,8 +219,7 @@ export function Canvas({
           display: 'block',
           width: '100%',
           height: '100%',
-          cursor: 'grab',
-          filter: contrast !== 1 ? `contrast(${contrast})` : 'none'
+          cursor: 'grab'
         }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}

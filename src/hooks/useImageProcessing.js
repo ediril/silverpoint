@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 
 export function useImageProcessing(originalImageData) {
-  // Contrast is now applied via CSS filter in Canvas component
+  // Contrast is now applied via canvas filter in Canvas component
   const [contrast, setContrast] = useState(1.0);
 
   const [edgesEnabled, setEdgesEnabled] = useState(false);

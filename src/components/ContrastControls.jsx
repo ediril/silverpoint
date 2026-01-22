@@ -18,13 +18,13 @@ export function ContrastControls({
         <Slider
           value={contrast}
           onChange={onContrastChange}
-          min={0.5}
+          min={0}
           max={2.0}
           step={0.05}
           marks={[
-            { value: 0.5, label: '0.5x' },
-            { value: 1.0, label: '1.0x' },
-            { value: 2.0, label: '2.0x' }
+            { value: 0, label: '0' },
+            { value: 1.0, label: '1x' },
+            { value: 2.0, label: '2x' }
           ]}
         />
       </div>
