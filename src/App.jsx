@@ -134,7 +134,7 @@ function App() {
               <FileButton onChange={loadImage} accept="image/jpeg,image/png,image/webp">
                 {(props) => (
                   <Button {...props} variant="filled" loading={isLoading}>
-                    Upload Image
+                    Load Image
                   </Button>
                 )}
               </FileButton>

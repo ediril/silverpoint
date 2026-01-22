@@ -3,61 +3,96 @@ import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { calculateGridArea, generateGridLines, generateCellLabels, getSubdivisionsPerCell } from '../utils/gridUtils';
 
-// Apply grayscale filter
-function applyGrayscale(ctx, width, height) {
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data;
-
-  for (let i = 0; i < data.length; i += 4) {
-    const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
-    data[i] = gray;
-    data[i + 1] = gray;
-    data[i + 2] = gray;
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-}
-
-// Manual contrast adjustment for browsers that don't support ctx.filter (Safari/WebKit)
-function applyContrast(ctx, width, height, contrast) {
-  if (Math.abs(contrast - 1) < 0.01) return; // No change needed (with tolerance)
-
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data;
-
-  if (contrast < 1) {
-    // Reduce contrast: move values toward 128
-    for (let i = 0; i < data.length; i += 4) {
-      data[i] = Math.round(128 + (data[i] - 128) * contrast);
-      data[i + 1] = Math.round(128 + (data[i + 1] - 128) * contrast);
-      data[i + 2] = Math.round(128 + (data[i + 2] - 128) * contrast);
-    }
-  } else {
-    // Increase contrast: use S-curve for more natural look
-    // Map 1-2 slider range to stronger effect
-    const strength = (contrast - 1) * 2; // 0 to 2
-
-    for (let i = 0; i < data.length; i += 4) {
-      for (let c = 0; c < 3; c++) {
-        const val = data[i + c] / 255; // Normalize to 0-1
-        // S-curve: pushes midtones toward black or white
-        const curved = val < 0.5
-          ? 0.5 * Math.pow(2 * val, 1 + strength)
-          : 1 - 0.5 * Math.pow(2 * (1 - val), 1 + strength);
-        data[i + c] = Math.round(curved * 255);
-      }
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-}
-
 /**
  * Main canvas component for rendering image and grid overlay
  */
-// Cached offscreen canvases (module level for persistence)
+// Module-level caches for offscreen canvases
 let edgeCanvasCache = null;
-let imageCanvasCache = null;
+let edgeCacheKey = null;
+let processedImageCanvas = null;
+let processedImageKey = null;
+let lastCanvasWidth = 0;
+let lastCanvasHeight = 0;
+
+// Process image with contrast/grayscale - returns cached canvas
+function getProcessedImage(image, imageDimensions, contrast, grayscale) {
+  const key = `${imageDimensions.width}_${imageDimensions.height}_${contrast}_${grayscale}`;
+
+  if (processedImageKey === key && processedImageCanvas) {
+    return processedImageCanvas;
+  }
+
+  // Create/resize canvas
+  if (!processedImageCanvas || processedImageCanvas.width !== imageDimensions.width || processedImageCanvas.height !== imageDimensions.height) {
+    processedImageCanvas = document.createElement('canvas');
+    processedImageCanvas.width = imageDimensions.width;
+    processedImageCanvas.height = imageDimensions.height;
+  }
+
+  const ctx = processedImageCanvas.getContext('2d');
+  ctx.drawImage(image, 0, 0);
+
+  // Only process if needed
+  if (grayscale || Math.abs(contrast - 1) >= 0.01) {
+    const imageData = ctx.getImageData(0, 0, imageDimensions.width, imageDimensions.height);
+    const data = imageData.data;
+
+    if (grayscale) {
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        data[i] = gray;
+        data[i + 1] = gray;
+        data[i + 2] = gray;
+      }
+    }
+
+    if (Math.abs(contrast - 1) >= 0.01) {
+      if (contrast < 1) {
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = 128 + (data[i] - 128) * contrast;
+          data[i + 1] = 128 + (data[i + 1] - 128) * contrast;
+          data[i + 2] = 128 + (data[i + 2] - 128) * contrast;
+        }
+      } else {
+        const strength = (contrast - 1) * 2;
+        for (let i = 0; i < data.length; i += 4) {
+          for (let c = 0; c < 3; c++) {
+            const val = data[i + c] / 255;
+            const curved = val < 0.5
+              ? 0.5 * Math.pow(2 * val, 1 + strength)
+              : 1 - 0.5 * Math.pow(2 * (1 - val), 1 + strength);
+            data[i + c] = curved * 255;
+          }
+        }
+      }
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  processedImageKey = key;
+  return processedImageCanvas;
+}
+
+// Get cached edge canvas - only updates when edgeMap changes
+function getEdgeCanvas(edgeMap) {
+  if (!edgeMap) return null;
+
+  // Use edgeMap reference as cache key (it's a new object when changed)
+  if (edgeCacheKey === edgeMap && edgeCanvasCache) {
+    return edgeCanvasCache;
+  }
+
+  if (!edgeCanvasCache || edgeCanvasCache.width !== edgeMap.width || edgeCanvasCache.height !== edgeMap.height) {
+    edgeCanvasCache = document.createElement('canvas');
+    edgeCanvasCache.width = edgeMap.width;
+    edgeCanvasCache.height = edgeMap.height;
+  }
+
+  edgeCanvasCache.getContext('2d').putImageData(edgeMap, 0, 0);
+  edgeCacheKey = edgeMap;
+  return edgeCanvasCache;
+}
 
 export function Canvas({
   image,
@@ -90,9 +125,13 @@ export function Canvas({
 
     const ctx = canvas.getContext('2d');
 
-    // Set canvas size to match container
-    canvas.width = width;
-    canvas.height = height;
+    // Only set canvas size when it actually changes (setting clears the canvas - slow!)
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      lastCanvasWidth = width;
+      lastCanvasHeight = height;
+    }
 
     // Clear canvas
     ctx.fillStyle = '#1a1a1a';
@@ -107,41 +146,15 @@ export function Canvas({
     ctx.translate(panOffset.x, panOffset.y);
     ctx.scale(zoom, zoom);
 
-    // 1. Draw image or edge map
+    // Draw image or edge map (using cached canvases)
     if (edgeMap) {
-      // Reuse cached canvas for edge map
-      if (!edgeCanvasCache || edgeCanvasCache.width !== edgeMap.width || edgeCanvasCache.height !== edgeMap.height) {
-        edgeCanvasCache = document.createElement('canvas');
-        edgeCanvasCache.width = edgeMap.width;
-        edgeCanvasCache.height = edgeMap.height;
-      }
-      const edgeCtx = edgeCanvasCache.getContext('2d');
-      edgeCtx.putImageData(edgeMap, 0, 0);
-
-      // Scale up with smoothing for softer look
+      const edgeCanvas = getEdgeCanvas(edgeMap);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(edgeCanvasCache, 0, 0, imageDimensions.width, imageDimensions.height);
+      ctx.drawImage(edgeCanvas, 0, 0, imageDimensions.width, imageDimensions.height);
     } else {
-      // Reuse cached canvas for image processing
-      if (!imageCanvasCache || imageCanvasCache.width !== imageDimensions.width || imageCanvasCache.height !== imageDimensions.height) {
-        imageCanvasCache = document.createElement('canvas');
-        imageCanvasCache.width = imageDimensions.width;
-        imageCanvasCache.height = imageDimensions.height;
-      }
-      const offCtx = imageCanvasCache.getContext('2d');
-
-      offCtx.drawImage(image, 0, 0);
-
-      // Apply grayscale if enabled
-      if (grayscale) {
-        applyGrayscale(offCtx, imageDimensions.width, imageDimensions.height);
-      }
-
-      // Apply contrast manually (WebKit doesn't support ctx.filter)
-      applyContrast(offCtx, imageDimensions.width, imageDimensions.height, contrast);
-
-      ctx.drawImage(imageCanvasCache, 0, 0);
+      const processedCanvas = getProcessedImage(image, imageDimensions, contrast, grayscale);
+      ctx.drawImage(processedCanvas, 0, 0);
     }
 
     // Calculate grid area (now covers full image)
@@ -190,6 +203,25 @@ export function Canvas({
 
     ctx.restore();
   }, [image, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, contrast, grayscale, containerRect.width, containerRect.height]);
+
+  // Pre-compute processed image when contrast/grayscale changes WHILE viewing edges
+  // This ensures instant toggle when switching back to image view
+  useEffect(() => {
+    if (edgeMap && image && imageDimensions.width) {
+      // Use requestIdleCallback if available (non-blocking), otherwise setTimeout
+      if (typeof requestIdleCallback !== 'undefined') {
+        const id = requestIdleCallback(() => {
+          getProcessedImage(image, imageDimensions, contrast, grayscale);
+        }, { timeout: 1000 });
+        return () => cancelIdleCallback(id);
+      } else {
+        const id = setTimeout(() => {
+          getProcessedImage(image, imageDimensions, contrast, grayscale);
+        }, 100);
+        return () => clearTimeout(id);
+      }
+    }
+  }, [edgeMap, image, imageDimensions, contrast, grayscale]);
 
   // Handle wheel event with passive: false
   useEffect(() => {
