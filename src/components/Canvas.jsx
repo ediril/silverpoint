@@ -3,19 +3,50 @@ import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { calculateGridArea, generateGridLines, generateCellLabels, getSubdivisionsPerCell } from '../utils/gridUtils';
 
+// Apply grayscale filter
+function applyGrayscale(ctx, width, height) {
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+    data[i] = gray;
+    data[i + 1] = gray;
+    data[i + 2] = gray;
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
+
 // Manual contrast adjustment for browsers that don't support ctx.filter (Safari/WebKit)
 function applyContrast(ctx, width, height, contrast) {
-  if (contrast === 1) return; // No change needed
+  if (Math.abs(contrast - 1) < 0.01) return; // No change needed (with tolerance)
 
   const imageData = ctx.getImageData(0, 0, width, height);
   const data = imageData.data;
 
-  // Contrast formula: newValue = ((value - 128) * contrast) + 128
-  for (let i = 0; i < data.length; i += 4) {
-    data[i] = Math.max(0, Math.min(255, ((data[i] - 128) * contrast) + 128));     // R
-    data[i + 1] = Math.max(0, Math.min(255, ((data[i + 1] - 128) * contrast) + 128)); // G
-    data[i + 2] = Math.max(0, Math.min(255, ((data[i + 2] - 128) * contrast) + 128)); // B
-    // Alpha unchanged
+  if (contrast < 1) {
+    // Reduce contrast: move values toward 128
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = Math.round(128 + (data[i] - 128) * contrast);
+      data[i + 1] = Math.round(128 + (data[i + 1] - 128) * contrast);
+      data[i + 2] = Math.round(128 + (data[i + 2] - 128) * contrast);
+    }
+  } else {
+    // Increase contrast: use S-curve for more natural look
+    // Map 1-2 slider range to stronger effect
+    const strength = (contrast - 1) * 2; // 0 to 2
+
+    for (let i = 0; i < data.length; i += 4) {
+      for (let c = 0; c < 3; c++) {
+        const val = data[i + c] / 255; // Normalize to 0-1
+        // S-curve: pushes midtones toward black or white
+        const curved = val < 0.5
+          ? 0.5 * Math.pow(2 * val, 1 + strength)
+          : 1 - 0.5 * Math.pow(2 * (1 - val), 1 + strength);
+        data[i + c] = Math.round(curved * 255);
+      }
+    }
   }
 
   ctx.putImageData(imageData, 0, 0);
@@ -26,7 +57,6 @@ function applyContrast(ctx, width, height, contrast) {
  */
 export function Canvas({
   image,
-  processedImage,
   edgeMap,
   imageDimensions,
   zoom,
@@ -40,7 +70,8 @@ export function Canvas({
   gridOpacity,
   gridLevel,
   onSizeChange,
-  contrast = 1
+  contrast = 1,
+  grayscale = false
 }) {
   const canvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
@@ -74,36 +105,39 @@ export function Canvas({
     ctx.scale(zoom, zoom);
 
     // 1. Draw image or edge map
+    console.log('[Canvas] Rendering, edgeMap:', edgeMap ? `${edgeMap.width}x${edgeMap.height}` : 'null');
     if (edgeMap) {
       // When showing edges, draw white background then edges (hide original image)
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, imageDimensions.width, imageDimensions.height);
 
+      // Edge map is small - scale it up to full size
       const edgeCanvas = document.createElement('canvas');
       edgeCanvas.width = edgeMap.width;
       edgeCanvas.height = edgeMap.height;
       const edgeCtx = edgeCanvas.getContext('2d');
       edgeCtx.putImageData(edgeMap, 0, 0);
-      ctx.drawImage(edgeCanvas, 0, 0);
+
+      // Use nearest-neighbor scaling for crisp edges
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(edgeCanvas, 0, 0, imageDimensions.width, imageDimensions.height);
+      ctx.imageSmoothingEnabled = true;
     } else {
-      // Draw processed image (or original if no processing)
-      // Use offscreen canvas for contrast (works in all browsers including WebKit/Safari)
+      // Draw image with contrast
       const offscreen = document.createElement('canvas');
       offscreen.width = imageDimensions.width;
       offscreen.height = imageDimensions.height;
       const offCtx = offscreen.getContext('2d');
 
-      // Draw source image to offscreen canvas
-      if (processedImage) {
-        offCtx.putImageData(processedImage, 0, 0);
-      } else {
-        offCtx.drawImage(image, 0, 0);
+      offCtx.drawImage(image, 0, 0);
+
+      // Apply grayscale if enabled
+      if (grayscale) {
+        applyGrayscale(offCtx, imageDimensions.width, imageDimensions.height);
       }
 
       // Apply contrast manually (WebKit doesn't support ctx.filter)
-      if (contrast !== 1) {
-        applyContrast(offCtx, imageDimensions.width, imageDimensions.height, contrast);
-      }
+      applyContrast(offCtx, imageDimensions.width, imageDimensions.height, contrast);
 
       ctx.drawImage(offscreen, 0, 0);
     }
@@ -151,7 +185,7 @@ export function Canvas({
     }
 
     ctx.restore();
-  }, [image, processedImage, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel, contrast, containerRect.width, containerRect.height]);
+  }, [image, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel, contrast, grayscale, containerRect.width, containerRect.height]);
 
   // Handle wheel event with passive: false
   useEffect(() => {

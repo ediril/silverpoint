@@ -1,7 +1,6 @@
 import { Paper, Stack, Divider, ScrollArea } from '@mantine/core';
 import { GridControls } from './GridControls';
 import { EdgeControls } from './EdgeControls';
-import { ValueControls } from './ValueControls';
 import { ContrastControls } from './ContrastControls';
 
 /**
@@ -21,20 +20,12 @@ export function ControlPanel({
   onEdgesEnabledChange,
   edgeThreshold,
   onEdgeThresholdChange,
-  edgeThickness,
-  onEdgeThicknessChange,
 
-  // Value/Posterize controls
-  posterizeEnabled,
-  onPosterizeEnabledChange,
-  posterizeSteps,
-  onPosterizeStepsChange,
-  posterizeBlend,
-  onPosterizeBlendChange,
-
-  // Contrast controls
+  // Contrast/Image controls
   contrast,
-  onContrastChange
+  onContrastChange,
+  grayscale,
+  onGrayscaleChange
 }) {
   return (
     <Paper
@@ -66,19 +57,6 @@ export function ControlPanel({
             onEnabledChange={onEdgesEnabledChange}
             threshold={edgeThreshold}
             onThresholdChange={onEdgeThresholdChange}
-            thickness={edgeThickness}
-            onThicknessChange={onEdgeThicknessChange}
-          />
-
-          <Divider />
-
-          <ValueControls
-            enabled={posterizeEnabled}
-            onEnabledChange={onPosterizeEnabledChange}
-            steps={posterizeSteps}
-            onStepsChange={onPosterizeStepsChange}
-            blend={posterizeBlend}
-            onBlendChange={onPosterizeBlendChange}
           />
 
           <Divider />
@@ -86,6 +64,8 @@ export function ControlPanel({
           <ContrastControls
             contrast={contrast}
             onContrastChange={onContrastChange}
+            grayscale={grayscale}
+            onGrayscaleChange={onGrayscaleChange}
           />
         </Stack>
       </ScrollArea>

@@ -1,19 +1,27 @@
-import { Slider, Stack, Text } from '@mantine/core';
+import { Slider, Stack, Text, Switch } from '@mantine/core';
 
 /**
- * Contrast adjustment controls
+ * Contrast and color mode controls
  */
 export function ContrastControls({
   contrast,
-  onContrastChange
+  onContrastChange,
+  grayscale,
+  onGrayscaleChange
 }) {
   return (
     <Stack gap="sm">
-      <Text fw={600} size="sm">CONTRAST</Text>
+      <Text fw={600} size="sm">IMAGE</Text>
+
+      <Switch
+        label="Black & White"
+        checked={grayscale}
+        onChange={(e) => onGrayscaleChange(e.currentTarget.checked)}
+      />
 
       <div>
         <Text size="xs" c="dimmed" mb={4}>
-          Amount: {contrast.toFixed(2)}x
+          Contrast: {contrast.toFixed(2)}x
         </Text>
         <Slider
           value={contrast}

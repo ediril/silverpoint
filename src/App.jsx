@@ -59,22 +59,15 @@ function App() {
   });
 
   const {
-    processedImage,
     edgeMap,
     contrast,
     setContrast,
+    grayscale,
+    setGrayscale,
     edgesEnabled,
     setEdgesEnabled,
     edgeThreshold,
-    setEdgeThreshold,
-    edgeThickness,
-    setEdgeThickness,
-    posterizeEnabled,
-    setPosterizeEnabled,
-    posterizeSteps,
-    setPosterizeSteps,
-    posterizeBlend,
-    setPosterizeBlend
+    setEdgeThreshold
   } = useImageProcessing(imageData);
 
   const prevImageRef = useRef(null);
@@ -171,7 +164,6 @@ function App() {
 
             <Canvas
               image={image}
-              processedImage={processedImage}
               edgeMap={edgeMap}
               imageDimensions={imageDimensions}
               zoom={zoom}
@@ -186,6 +178,7 @@ function App() {
               gridLevel={gridLevel}
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
+              grayscale={grayscale}
             />
           </Box>
 
@@ -200,16 +193,10 @@ function App() {
             onEdgesEnabledChange={setEdgesEnabled}
             edgeThreshold={edgeThreshold}
             onEdgeThresholdChange={setEdgeThreshold}
-            edgeThickness={edgeThickness}
-            onEdgeThicknessChange={setEdgeThickness}
-            posterizeEnabled={posterizeEnabled}
-            onPosterizeEnabledChange={setPosterizeEnabled}
-            posterizeSteps={posterizeSteps}
-            onPosterizeStepsChange={setPosterizeSteps}
-            posterizeBlend={posterizeBlend}
-            onPosterizeBlendChange={setPosterizeBlend}
             contrast={contrast}
             onContrastChange={setContrast}
+            grayscale={grayscale}
+            onGrayscaleChange={setGrayscale}
           />
         </AppShell.Main>
       </AppShell>
