@@ -4,7 +4,6 @@ const LOAD_TIMEOUT_MS = 5000;
 
 export function useImageLoader() {
   const [image, setImage] = useState(null);
-  const [imageData, setImageData] = useState(null);
   const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -61,26 +60,11 @@ export function useImageLoader() {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
 
-      // Defer ImageData extraction to avoid blocking
-      setTimeout(() => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          const data = ctx.getImageData(0, 0, img.width, img.height);
-
-          setImage(img);
-          setImageData(data);
-          setImageDimensions({ width: img.width, height: img.height });
-          setError(null);
-        } catch (err) {
-          setError('Failed to process image: ' + err.message);
-        } finally {
-          setIsLoading(false);
-        }
-      }, 0);
+      // Image loaded - no need for getImageData, WebGL uploads directly from Image
+      setImage(img);
+      setImageDimensions({ width: img.width, height: img.height });
+      setError(null);
+      setIsLoading(false);
     };
 
     img.onerror = () => {
@@ -99,14 +83,12 @@ export function useImageLoader() {
       urlRef.current = null;
     }
     setImage(null);
-    setImageData(null);
     setImageDimensions({ width: 0, height: 0 });
     setError(null);
   }, []);
 
   return {
     image,
-    imageData,
     imageDimensions,
     isLoading,
     error,

@@ -149,9 +149,10 @@ function initGL(canvas) {
   return true;
 }
 
-let lastImageData = null;
+let lastImage = null;
 
-export function renderEdgesWebGL(canvas, imageData, threshold, contrast, panOffset, zoom, imageDimensions) {
+// Render edges directly from Image element - no getImageData() needed
+export function renderEdgesWebGL(canvas, image, threshold, contrast, panOffset, zoom, imageDimensions) {
   if (!initGL(canvas)) return false;
 
   const { width, height } = canvas;
@@ -161,19 +162,19 @@ export function renderEdgesWebGL(canvas, imageData, threshold, contrast, panOffs
   gl.clearColor(0.1, 0.1, 0.1, 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
-  if (!imageData) return true;
+  if (!image) return true;
 
   gl.useProgram(program);
 
-  // Update texture only if image changed
-  if (lastImageData !== imageData) {
+  // Update texture only if image changed - upload directly from Image element (fast!)
+  if (lastImage !== image) {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, imageData.width, imageData.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, imageData.data);
-    lastImageData = imageData;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    lastImage = image;
   }
 
   // Set uniforms
@@ -181,7 +182,7 @@ export function renderEdgesWebGL(canvas, imageData, threshold, contrast, panOffs
   gl.uniform2f(gl.getUniformLocation(program, 'u_translation'), panOffset.x, panOffset.y);
   gl.uniform1f(gl.getUniformLocation(program, 'u_scale'), zoom);
   gl.uniform2f(gl.getUniformLocation(program, 'u_imageSize'), imageDimensions.width, imageDimensions.height);
-  gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), imageData.width, imageData.height);
+  gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), imageDimensions.width, imageDimensions.height);
   gl.uniform1f(gl.getUniformLocation(program, 'u_threshold'), threshold);
   gl.uniform1f(gl.getUniformLocation(program, 'u_contrast'), contrast);
 
@@ -209,5 +210,5 @@ export function renderEdgesWebGL(canvas, imageData, threshold, contrast, panOffs
 }
 
 export function clearWebGLCache() {
-  lastImageData = null;
+  lastImage = null;
 }

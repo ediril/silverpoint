@@ -42,7 +42,6 @@ function drawGrid(ctx, gridArea, gridLevel, zoom) {
 
 export function Canvas({
   image,
-  imageData,
   edgesEnabled,
   edgeThreshold,
   imageDimensions,
@@ -63,7 +62,7 @@ export function Canvas({
   const edgeCanvasRef = useRef(null);
   const gridCanvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const showEdges = edgesEnabled && imageData;
+  const showEdges = edgesEnabled && image;
 
   // Build CSS filter string for GPU-accelerated contrast/grayscale
   const cssFilter = [
@@ -118,8 +117,8 @@ export function Canvas({
       canvas.height = containerRect.height;
     }
 
-    renderEdgesWebGL(canvas, imageData, edgeThreshold, contrast, panOffset, zoom, imageDimensions);
-  }, [imageData, edgeThreshold, contrast, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEdges]);
+    renderEdgesWebGL(canvas, image, edgeThreshold, contrast, panOffset, zoom, imageDimensions);
+  }, [image, edgeThreshold, contrast, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEdges]);
 
   // Render grid layer (separate so it's not affected by image filters)
   useEffect(() => {

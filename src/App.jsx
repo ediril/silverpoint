@@ -25,7 +25,6 @@ function App() {
 
   const {
     image,
-    imageData,
     imageDimensions,
     isLoading,
     error,
@@ -159,7 +158,6 @@ function App() {
 
             <Canvas
               image={image}
-              imageData={imageData}
               edgesEnabled={edgesEnabled}
               edgeThreshold={edgeThreshold}
               imageDimensions={imageDimensions}
