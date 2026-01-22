@@ -1,28 +1,14 @@
-import { useState, useEffect } from 'react';
-import { detectEdgesWebGL } from '../utils/webglEdgeDetection';
+import { useState } from 'react';
 
-export function useImageProcessing(originalImageData) {
+// State management for image processing controls
+// Edge detection is handled directly by WebGL in the Canvas component
+export function useImageProcessing() {
   const [contrast, setContrast] = useState(1.0);
   const [grayscale, setGrayscale] = useState(false);
-
   const [edgesEnabled, setEdgesEnabled] = useState(false);
   const [edgeThreshold, setEdgeThreshold] = useState(20);
 
-  const [edgeMap, setEdgeMap] = useState(null);
-
-  useEffect(() => {
-    if (!originalImageData || !edgesEnabled) {
-      setEdgeMap(null);
-      return;
-    }
-
-    // Use WebGL for GPU-accelerated edge detection
-    const result = detectEdgesWebGL(originalImageData, edgeThreshold);
-    setEdgeMap(result);
-  }, [originalImageData, edgesEnabled, edgeThreshold]);
-
   return {
-    edgeMap: edgesEnabled ? edgeMap : null,
     contrast,
     setContrast,
     grayscale,

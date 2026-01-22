@@ -2,35 +2,13 @@ import { useRef, useEffect } from 'react';
 import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { calculateGridArea, generateGridLines, generateCellLabels, getSubdivisionsPerCell } from '../utils/gridUtils';
+import { renderEdgesWebGL } from '../utils/webglEdgeRenderer';
 
 /**
  * Canvas with GPU-accelerated rendering:
  * - CSS filters for contrast/grayscale (instant, hardware accelerated)
- * - Two layers with CSS visibility toggle (instant)
+ * - WebGL for edge detection (renders directly to GPU, no CPU readback)
  */
-
-// Module-level caches
-let edgeCanvasCache = null;
-let edgeCacheKey = null;
-
-// Get cached edge canvas
-function getEdgeCanvas(edgeMap) {
-  if (!edgeMap) return null;
-
-  if (edgeCacheKey === edgeMap && edgeCanvasCache) {
-    return edgeCanvasCache;
-  }
-
-  if (!edgeCanvasCache || edgeCanvasCache.width !== edgeMap.width || edgeCanvasCache.height !== edgeMap.height) {
-    edgeCanvasCache = document.createElement('canvas');
-    edgeCanvasCache.width = edgeMap.width;
-    edgeCanvasCache.height = edgeMap.height;
-  }
-
-  edgeCanvasCache.getContext('2d').putImageData(edgeMap, 0, 0);
-  edgeCacheKey = edgeMap;
-  return edgeCanvasCache;
-}
 
 // Draw grid overlay
 function drawGrid(ctx, gridArea, gridLevel, zoom) {
@@ -64,7 +42,9 @@ function drawGrid(ctx, gridArea, gridLevel, zoom) {
 
 export function Canvas({
   image,
-  edgeMap,
+  imageData,
+  edgesEnabled,
+  edgeThreshold,
   imageDimensions,
   zoom,
   panOffset,
@@ -83,7 +63,7 @@ export function Canvas({
   const edgeCanvasRef = useRef(null);
   const gridCanvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const showEdges = !!edgeMap;
+  const showEdges = edgesEnabled && imageData;
 
   // Build CSS filter string for GPU-accelerated contrast/grayscale
   const cssFilter = [
@@ -127,33 +107,19 @@ export function Canvas({
     ctx.restore();
   }, [image, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height]);
 
-  // Render edge layer
+  // Render edge layer using WebGL (GPU-accelerated, no CPU readback)
   useEffect(() => {
     const canvas = edgeCanvasRef.current;
     if (!canvas || !containerRect.width || !containerRect.height) return;
-    if (!image || !imageDimensions.width || !edgeMap) return;
-
-    const ctx = canvas.getContext('2d');
+    if (!showEdges) return;
 
     if (canvas.width !== containerRect.width || canvas.height !== containerRect.height) {
       canvas.width = containerRect.width;
       canvas.height = containerRect.height;
     }
 
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    ctx.translate(panOffset.x, panOffset.y);
-    ctx.scale(zoom, zoom);
-
-    const edgeCanvas = getEdgeCanvas(edgeMap);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(edgeCanvas, 0, 0, imageDimensions.width, imageDimensions.height);
-
-    ctx.restore();
-  }, [image, edgeMap, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height]);
+    renderEdgesWebGL(canvas, imageData, edgeThreshold, contrast, panOffset, zoom, imageDimensions);
+  }, [imageData, edgeThreshold, contrast, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEdges]);
 
   // Render grid layer (separate so it's not affected by image filters)
   useEffect(() => {
@@ -251,7 +217,7 @@ export function Canvas({
           filter: cssFilter
         }}
       />
-      {/* Edge layer - also gets contrast filter */}
+      {/* Edge layer - WebGL rendered with contrast applied in shader */}
       <canvas
         ref={edgeCanvasRef}
         style={{
@@ -261,8 +227,7 @@ export function Canvas({
           width: '100%',
           height: '100%',
           cursor: 'grab',
-          visibility: 'hidden',
-          filter: contrast !== 1 ? `contrast(${contrast})` : 'none'
+          visibility: 'hidden'
         }}
       />
       {/* Grid layer (on top, not affected by filters) */}

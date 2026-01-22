@@ -55,7 +55,6 @@ function App() {
   });
 
   const {
-    edgeMap,
     contrast,
     setContrast,
     grayscale,
@@ -64,7 +63,7 @@ function App() {
     setEdgesEnabled,
     edgeThreshold,
     setEdgeThreshold
-  } = useImageProcessing(imageData);
+  } = useImageProcessing();
 
   const prevImageRef = useRef(null);
   useEffect(() => {
@@ -160,7 +159,9 @@ function App() {
 
             <Canvas
               image={image}
-              edgeMap={edgeMap}
+              imageData={imageData}
+              edgesEnabled={edgesEnabled}
+              edgeThreshold={edgeThreshold}
               imageDimensions={imageDimensions}
               zoom={zoom}
               panOffset={panOffset}
