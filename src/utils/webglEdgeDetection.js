@@ -11,38 +11,70 @@ const vertexShaderSource = `
 `;
 
 const fragmentShaderSource = `
-  precision mediump float;
+  precision highp float;
   uniform sampler2D u_image;
   uniform vec2 u_textureSize;
   uniform float u_threshold;
   varying vec2 v_texCoord;
 
-  void main() {
-    vec2 onePixel = vec2(1.0, 1.0) / u_textureSize;
+  float getGray(vec2 offset) {
+    vec2 onePixel = 1.0 / u_textureSize;
+    float g = dot(texture2D(u_image, v_texCoord + onePixel * offset).rgb, vec3(0.299, 0.587, 0.114));
+    return floor(g * 8.0) / 8.0;
+  }
 
-    // Get grayscale values for Sobel
-    float tl = dot(texture2D(u_image, v_texCoord + onePixel * vec2(-1, -1)).rgb, vec3(0.299, 0.587, 0.114));
-    float t  = dot(texture2D(u_image, v_texCoord + onePixel * vec2( 0, -1)).rgb, vec3(0.299, 0.587, 0.114));
-    float tr = dot(texture2D(u_image, v_texCoord + onePixel * vec2( 1, -1)).rgb, vec3(0.299, 0.587, 0.114));
-    float l  = dot(texture2D(u_image, v_texCoord + onePixel * vec2(-1,  0)).rgb, vec3(0.299, 0.587, 0.114));
-    float r  = dot(texture2D(u_image, v_texCoord + onePixel * vec2( 1,  0)).rgb, vec3(0.299, 0.587, 0.114));
-    float bl = dot(texture2D(u_image, v_texCoord + onePixel * vec2(-1,  1)).rgb, vec3(0.299, 0.587, 0.114));
-    float b  = dot(texture2D(u_image, v_texCoord + onePixel * vec2( 0,  1)).rgb, vec3(0.299, 0.587, 0.114));
-    float br = dot(texture2D(u_image, v_texCoord + onePixel * vec2( 1,  1)).rgb, vec3(0.299, 0.587, 0.114));
+  float getSobel(vec2 center) {
+    vec2 onePixel = 1.0 / u_textureSize;
+    vec2 pos = v_texCoord + onePixel * center;
 
-    // Sobel operator
+    float tl = dot(texture2D(u_image, pos + onePixel * vec2(-1, -1)).rgb, vec3(0.299, 0.587, 0.114));
+    float t  = dot(texture2D(u_image, pos + onePixel * vec2( 0, -1)).rgb, vec3(0.299, 0.587, 0.114));
+    float tr = dot(texture2D(u_image, pos + onePixel * vec2( 1, -1)).rgb, vec3(0.299, 0.587, 0.114));
+    float l  = dot(texture2D(u_image, pos + onePixel * vec2(-1,  0)).rgb, vec3(0.299, 0.587, 0.114));
+    float r  = dot(texture2D(u_image, pos + onePixel * vec2( 1,  0)).rgb, vec3(0.299, 0.587, 0.114));
+    float bl = dot(texture2D(u_image, pos + onePixel * vec2(-1,  1)).rgb, vec3(0.299, 0.587, 0.114));
+    float b  = dot(texture2D(u_image, pos + onePixel * vec2( 0,  1)).rgb, vec3(0.299, 0.587, 0.114));
+    float br = dot(texture2D(u_image, pos + onePixel * vec2( 1,  1)).rgb, vec3(0.299, 0.587, 0.114));
+
+    tl = floor(tl * 8.0) / 8.0;
+    t  = floor(t  * 8.0) / 8.0;
+    tr = floor(tr * 8.0) / 8.0;
+    l  = floor(l  * 8.0) / 8.0;
+    r  = floor(r  * 8.0) / 8.0;
+    bl = floor(bl * 8.0) / 8.0;
+    b  = floor(b  * 8.0) / 8.0;
+    br = floor(br * 8.0) / 8.0;
+
     float gx = -tl + tr - 2.0*l + 2.0*r - bl + br;
     float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
-    float mag = sqrt(gx*gx + gy*gy);
+    return sqrt(gx*gx + gy*gy);
+  }
 
-    // Soft edges: use threshold to control contrast/visibility
-    // Higher threshold = only show stronger edges
-    float thresh = u_threshold / 255.0;
-    float edge = smoothstep(thresh * 0.5, thresh * 1.5, mag);
+  void main() {
+    float thresh = 0.475 + (u_threshold / 100.0) * 0.125;
+    float mag = getSobel(vec2(0.0));
 
-    // Output as grayscale (white background, dark edges)
-    float gray = 1.0 - edge;
-    gl_FragColor = vec4(gray, gray, gray, 1.0);
+    if (mag <= thresh) {
+      gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
+      return;
+    }
+
+    // Count edge neighbors for noise removal
+    int neighbors = 0;
+    if (getSobel(vec2(-1, -1)) > thresh) neighbors++;
+    if (getSobel(vec2( 0, -1)) > thresh) neighbors++;
+    if (getSobel(vec2( 1, -1)) > thresh) neighbors++;
+    if (getSobel(vec2(-1,  0)) > thresh) neighbors++;
+    if (getSobel(vec2( 1,  0)) > thresh) neighbors++;
+    if (getSobel(vec2(-1,  1)) > thresh) neighbors++;
+    if (getSobel(vec2( 0,  1)) > thresh) neighbors++;
+    if (getSobel(vec2( 1,  1)) > thresh) neighbors++;
+
+    if (neighbors >= 2) {
+      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    } else {
+      gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
+    }
   }
 `;
 
@@ -130,8 +162,8 @@ export function detectEdgesWebGL(imageData, threshold) {
 
   const { width, height } = imageData;
 
-  // Limit resolution for speed - max 2048px on longest side
-  const maxSize = 2048;
+  // Limit resolution for speed - max 768px on longest side
+  const maxSize = 768;
   const scale = Math.min(1, maxSize / Math.max(width, height));
   const w = Math.round(width * scale);
   const h = Math.round(height * scale);
