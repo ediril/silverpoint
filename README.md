@@ -1,0 +1,39 @@
+# Sketch Helper
+
+A web app that helps artists sketch images onto paper by overlaying a labeled grid and providing image processing aids.
+
+## Getting Started
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+```
+
+Then open http://localhost:5173 in your browser.
+
+## Usage
+
+1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file
+2. **Navigate** - Scroll to zoom, drag to pan, click "Fit to View" to reset
+3. **Use the grid** - Toggle visibility, adjust opacity, and switch detail levels (4x4, 8x8, 16x16)
+4. **Apply image aids**:
+   - **Edges** - Sobel edge detection to see outlines
+   - **Values** - Simplify tones into fewer steps
+   - **Contrast** - Enhance or reduce contrast
+
+## Grid Labels
+
+- Level 0: A1 through D4 (4x4 grid)
+- Level 1: Subdivides into a-d (e.g., B3-c)
+- Level 2: Further subdivides into 1-4 (e.g., B3-c-2)
+
+## Build for Production
+
+```bash
+npm run build
+```
+
+Output will be in the `dist/` folder.
