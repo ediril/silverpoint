@@ -71,7 +71,6 @@ export function Canvas({
   onMouseUp,
   onMouseLeave,
   gridEnabled,
-  gridOpacity,
   gridLevel,
   onSizeChange,
   contrast = 1,
@@ -150,7 +149,6 @@ export function Canvas({
 
     // Draw grid lines and labels (if enabled)
     if (gridEnabled) {
-      ctx.globalAlpha = gridOpacity;
 
       // Draw grid lines
       const lines = generateGridLines(gridArea, gridLevel);
@@ -160,12 +158,16 @@ export function Canvas({
 
       lines.forEach(line => {
         ctx.beginPath();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
         ctx.lineWidth = line.weight / zoom;
+        // Dotted line pattern (scaled by zoom)
+        const dashSize = Math.max(2, 4 / zoom);
+        ctx.setLineDash([dashSize, dashSize]);
         ctx.moveTo(line.x1, line.y1);
         ctx.lineTo(line.x2, line.y2);
         ctx.stroke();
       });
+      ctx.setLineDash([]); // Reset dash pattern
 
       // Draw cell labels
       const labels = generateCellLabels(gridArea, gridLevel);
@@ -184,11 +186,10 @@ export function Canvas({
         ctx.fillText(label, x + padding, y + padding + fontSize * 0.85);
       });
 
-      ctx.globalAlpha = 1;
     }
 
     ctx.restore();
-  }, [image, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel, contrast, grayscale, containerRect.width, containerRect.height]);
+  }, [image, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, contrast, grayscale, containerRect.width, containerRect.height]);
 
   // Handle wheel event with passive: false
   useEffect(() => {

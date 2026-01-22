@@ -1,4 +1,4 @@
-import { Switch, Slider, SegmentedControl, Stack, Text } from '@mantine/core';
+import { Switch, SegmentedControl, Stack, Text } from '@mantine/core';
 
 /**
  * Grid visibility and detail level controls
@@ -6,8 +6,6 @@ import { Switch, Slider, SegmentedControl, Stack, Text } from '@mantine/core';
 export function GridControls({
   enabled,
   onEnabledChange,
-  opacity,
-  onOpacityChange,
   level,
   onLevelChange
 }) {
@@ -20,24 +18,6 @@ export function GridControls({
         checked={enabled}
         onChange={(e) => onEnabledChange(e.currentTarget.checked)}
       />
-
-      <div>
-        <Text size="xs" c="dimmed" mb={4}>
-          Opacity: {Math.round(opacity * 100)}%
-        </Text>
-        <Slider
-          value={opacity}
-          onChange={onOpacityChange}
-          min={0.3}
-          max={1}
-          step={0.05}
-          disabled={!enabled}
-          marks={[
-            { value: 0.3, label: '30%' },
-            { value: 1, label: '100%' }
-          ]}
-        />
-      </div>
 
       <div>
         <Text size="xs" c="dimmed" mb={4}>

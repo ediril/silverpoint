@@ -49,10 +49,6 @@ function App() {
     key: 'sketch-helper-grid-enabled',
     defaultValue: true
   });
-  const [gridOpacity, setGridOpacity] = useLocalStorage({
-    key: 'sketch-helper-grid-opacity',
-    defaultValue: 0.7
-  });
   const [gridLevel, setGridLevel] = useLocalStorage({
     key: 'sketch-helper-grid-level',
     defaultValue: 0
@@ -174,7 +170,6 @@ function App() {
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseLeave}
               gridEnabled={gridEnabled}
-              gridOpacity={gridOpacity}
               gridLevel={gridLevel}
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
@@ -185,8 +180,6 @@ function App() {
           <ControlPanel
             gridEnabled={gridEnabled}
             onGridEnabledChange={setGridEnabled}
-            gridOpacity={gridOpacity}
-            onGridOpacityChange={setGridOpacity}
             gridLevel={gridLevel}
             onGridLevelChange={setGridLevel}
             edgesEnabled={edgesEnabled}

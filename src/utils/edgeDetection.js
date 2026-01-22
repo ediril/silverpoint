@@ -5,27 +5,11 @@ let cachedWidth = 0;
 let cachedHeight = 0;
 let cachedImageDataId = null;
 
-// Simple 3x3 box blur
-function blur(gray, w, h) {
-  const out = new Float32Array(w * h);
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x;
-      out[i] = (
-        gray[i - w - 1] + gray[i - w] + gray[i - w + 1] +
-        gray[i - 1] + gray[i] + gray[i + 1] +
-        gray[i + w - 1] + gray[i + w] + gray[i + w + 1]
-      ) / 9;
-    }
-  }
-  return out;
-}
-
 // Compute gradients once, cache them
 function computeGradients(imageData) {
   const { data, width, height } = imageData;
 
-  // Small resolution for speed - 512px max
+  // Small for speed - 512px max
   const maxSize = 512;
   const scale = Math.min(1, maxSize / Math.max(width, height));
   const w = Math.round(width * scale);
@@ -45,19 +29,16 @@ function computeGradients(imageData) {
     }
   }
 
-  // Apply blur for smoother edges (reduces dots)
-  const blurred = blur(gray, w, h);
-
-  // Compute Sobel gradients
+  // Compute Sobel gradients (no blur - sharper edges)
   const gradients = new Float32Array(w * h);
 
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
 
-      const tl = blurred[i - w - 1], t = blurred[i - w], tr = blurred[i - w + 1];
-      const l = blurred[i - 1], r = blurred[i + 1];
-      const bl = blurred[i + w - 1], b = blurred[i + w], br = blurred[i + w + 1];
+      const tl = gray[i - w - 1], t = gray[i - w], tr = gray[i - w + 1];
+      const l = gray[i - 1], r = gray[i + 1];
+      const bl = gray[i + w - 1], b = gray[i + w], br = gray[i + w + 1];
 
       const gx = -tl + tr - 2 * l + 2 * r - bl + br;
       const gy = -tl - 2 * t - tr + bl + 2 * b + br;
@@ -85,16 +66,15 @@ function applyThreshold(gradients, w, h, threshold) {
 
   const out = outputBuffer;
 
-  // Map 0-100 slider to useful threshold range (0.02 to 0.5)
-  // 0 = high sensitivity (show all edges), 100 = low sensitivity (only strong edges)
-  const thresh = 0.02 + (threshold / 100) * 0.48;
-  const spread = thresh * 0.5; // Soft edge transition
+  // Map 0-100 slider to useful threshold range (0.35 to 0.6)
+  // 0 = high sensitivity (show more edges), 100 = low sensitivity (only strong edges)
+  const thresh = 0.35 + (threshold / 100) * 0.25;
 
   for (let i = 0; i < gradients.length; i++) {
     const mag = gradients[i];
-    // Soft threshold with smooth transition
-    const edge = Math.min(1, Math.max(0, (mag - thresh + spread) / (spread * 2)));
-    const gray = 255 - Math.round(edge * 255);
+    // Sharp threshold - edge or no edge
+    const edge = mag > thresh ? 1 : 0;
+    const gray = 255 - edge * 255;
 
     const idx = i * 4;
     out[idx] = gray;

@@ -10,8 +10,6 @@ export function ControlPanel({
   // Grid controls
   gridEnabled,
   onGridEnabledChange,
-  gridOpacity,
-  onGridOpacityChange,
   gridLevel,
   onGridLevelChange,
 
@@ -44,8 +42,6 @@ export function ControlPanel({
           <GridControls
             enabled={gridEnabled}
             onEnabledChange={onGridEnabledChange}
-            opacity={gridOpacity}
-            onOpacityChange={onGridOpacityChange}
             level={gridLevel}
             onLevelChange={onGridLevelChange}
           />
