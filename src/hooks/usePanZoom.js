@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
-const ZOOM_SENSITIVITY = 0.001;
+const ZOOM_SENSITIVITY = 0.004;
 
 /**
  * Hook for managing pan and zoom state
