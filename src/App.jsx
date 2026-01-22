@@ -185,6 +185,7 @@ function App() {
               gridOpacity={gridOpacity}
               gridLevel={gridLevel}
               onSizeChange={handleCanvasSizeChange}
+              contrast={contrast}
             />
           </Box>
 

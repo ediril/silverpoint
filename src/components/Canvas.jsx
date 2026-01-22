@@ -21,7 +21,8 @@ export function Canvas({
   gridEnabled,
   gridOpacity,
   gridLevel,
-  onSizeChange
+  onSizeChange,
+  contrast = 1
 }) {
   const canvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
@@ -142,20 +143,9 @@ export function Canvas({
         const { x, y, label } = labelData;
         const padding = 4 / zoom;
 
-        ctx.font = `${fontSize}px monospace`;
-
-        // Measure text for background
-        const textMetrics = ctx.measureText(label);
-        const textWidth = textMetrics.width;
-        const textHeight = fontSize;
-
-        // Draw semi-transparent background
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-        ctx.fillRect(x + padding, y + padding, textWidth + padding * 2, textHeight + padding);
-
-        // Draw text
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.fillText(label, x + padding * 2, y + padding + textHeight * 0.85);
+        ctx.font = `bold ${fontSize}px monospace`;
+        ctx.fillStyle = 'black';
+        ctx.fillText(label, x + padding, y + padding + fontSize * 0.85);
       });
 
       ctx.globalAlpha = 1;
@@ -255,7 +245,8 @@ export function Canvas({
           display: 'block',
           width: '100%',
           height: '100%',
-          cursor: 'grab'
+          cursor: 'grab',
+          filter: contrast !== 1 ? `contrast(${contrast})` : 'none'
         }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}

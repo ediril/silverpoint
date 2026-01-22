@@ -98,7 +98,7 @@ export function applyContrast(imageData, contrast) {
 
 /**
  * Apply value simplification (posterization)
- * Quantizes lightness into N bands
+ * Quantizes lightness into N bands - optimized version
  */
 export function applyPosterize(imageData, steps, blend) {
   const data = imageData.data;
@@ -112,26 +112,28 @@ export function applyPosterize(imageData, steps, blend) {
   const resultData = result.data;
 
   const blendFactor = blend / 100;
+  const stepSize = 255 / (steps - 1);
 
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
 
-    const [h, s, l] = rgbToHsl(r, g, b);
+    // Fast luminance calculation
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-    // Quantize lightness
-    const quantizedL = Math.round(l * (steps - 1)) / (steps - 1);
+    // Quantize luminance
+    const quantizedLum = Math.round(lum / stepSize) * stepSize;
+
+    // Scale factor to adjust RGB while preserving color
+    const scale = lum > 0 ? quantizedLum / lum : 1;
 
     // Blend between original and quantized
-    const finalL = l + (quantizedL - l) * blendFactor;
+    const finalScale = 1 + (scale - 1) * blendFactor;
 
-    const [newR, newG, newB] = hslToRgb(h, s, finalL);
-
-    resultData[i] = newR;
-    resultData[i + 1] = newG;
-    resultData[i + 2] = newB;
-    // Alpha unchanged
+    resultData[i] = Math.min(255, r * finalScale);
+    resultData[i + 1] = Math.min(255, g * finalScale);
+    resultData[i + 2] = Math.min(255, b * finalScale);
   }
 
   return result;
