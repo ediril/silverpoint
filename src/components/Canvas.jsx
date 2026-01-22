@@ -55,6 +55,10 @@ function applyContrast(ctx, width, height, contrast) {
 /**
  * Main canvas component for rendering image and grid overlay
  */
+// Cached offscreen canvases (module level for persistence)
+let edgeCanvasCache = null;
+let imageCanvasCache = null;
+
 export function Canvas({
   image,
   edgeMap,
@@ -105,29 +109,28 @@ export function Canvas({
     ctx.scale(zoom, zoom);
 
     // 1. Draw image or edge map
-    console.log('[Canvas] Rendering, edgeMap:', edgeMap ? `${edgeMap.width}x${edgeMap.height}` : 'null');
     if (edgeMap) {
-      // When showing edges, draw white background then edges (hide original image)
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, imageDimensions.width, imageDimensions.height);
-
-      // Edge map is small - scale it up to full size
-      const edgeCanvas = document.createElement('canvas');
-      edgeCanvas.width = edgeMap.width;
-      edgeCanvas.height = edgeMap.height;
-      const edgeCtx = edgeCanvas.getContext('2d');
+      // Reuse cached canvas for edge map
+      if (!edgeCanvasCache || edgeCanvasCache.width !== edgeMap.width || edgeCanvasCache.height !== edgeMap.height) {
+        edgeCanvasCache = document.createElement('canvas');
+        edgeCanvasCache.width = edgeMap.width;
+        edgeCanvasCache.height = edgeMap.height;
+      }
+      const edgeCtx = edgeCanvasCache.getContext('2d');
       edgeCtx.putImageData(edgeMap, 0, 0);
 
-      // Use nearest-neighbor scaling for crisp edges
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(edgeCanvas, 0, 0, imageDimensions.width, imageDimensions.height);
+      // Scale up with smoothing for softer look
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(edgeCanvasCache, 0, 0, imageDimensions.width, imageDimensions.height);
     } else {
-      // Draw image with contrast
-      const offscreen = document.createElement('canvas');
-      offscreen.width = imageDimensions.width;
-      offscreen.height = imageDimensions.height;
-      const offCtx = offscreen.getContext('2d');
+      // Reuse cached canvas for image processing
+      if (!imageCanvasCache || imageCanvasCache.width !== imageDimensions.width || imageCanvasCache.height !== imageDimensions.height) {
+        imageCanvasCache = document.createElement('canvas');
+        imageCanvasCache.width = imageDimensions.width;
+        imageCanvasCache.height = imageDimensions.height;
+      }
+      const offCtx = imageCanvasCache.getContext('2d');
 
       offCtx.drawImage(image, 0, 0);
 
@@ -139,7 +142,7 @@ export function Canvas({
       // Apply contrast manually (WebKit doesn't support ctx.filter)
       applyContrast(offCtx, imageDimensions.width, imageDimensions.height, contrast);
 
-      ctx.drawImage(offscreen, 0, 0);
+      ctx.drawImage(imageCanvasCache, 0, 0);
     }
 
     // Calculate grid area (now covers full image)

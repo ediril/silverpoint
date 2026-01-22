@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Switch, Slider, Stack, Text } from '@mantine/core';
 
 /**
@@ -9,6 +10,14 @@ export function EdgeControls({
   threshold,
   onThresholdChange
 }) {
+  // Local state for smooth slider dragging
+  const [localThreshold, setLocalThreshold] = useState(threshold);
+
+  // Sync local state when prop changes (e.g., from parent)
+  if (Math.abs(localThreshold - threshold) > 1 && !document.querySelector('.mantine-Slider-thumb:active')) {
+    setLocalThreshold(threshold);
+  }
+
   return (
     <Stack gap="sm">
       <Text fw={600} size="sm">EDGES</Text>
@@ -16,26 +25,24 @@ export function EdgeControls({
       <Switch
         label="Show Edges"
         checked={enabled}
-        onChange={(e) => {
-          console.log('[EdgeControls] Toggle clicked, new value:', e.currentTarget.checked);
-          onEnabledChange(e.currentTarget.checked);
-        }}
+        onChange={(e) => onEnabledChange(e.currentTarget.checked)}
       />
 
       <div>
         <Text size="xs" c="dimmed" mb={4}>
-          Sensitivity: {100 - Math.round(threshold / 2.55)}%
+          Sensitivity: {Math.round(100 - localThreshold)}%
         </Text>
         <Slider
-          value={threshold}
-          onChange={onThresholdChange}
+          value={localThreshold}
+          onChange={setLocalThreshold}
+          onChangeEnd={onThresholdChange}
           min={0}
-          max={255}
-          step={5}
+          max={100}
+          step={1}
           disabled={!enabled}
           marks={[
             { value: 0, label: 'High' },
-            { value: 255, label: 'Low' }
+            { value: 100, label: 'Low' }
           ]}
         />
       </div>

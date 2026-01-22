@@ -35,12 +35,14 @@ const fragmentShaderSource = `
     float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
     float mag = sqrt(gx*gx + gy*gy);
 
-    // Threshold (inverted: 0 = show all edges, 100 = show only strongest)
+    // Soft edges: use threshold to control contrast/visibility
+    // Higher threshold = only show stronger edges
     float thresh = u_threshold / 255.0;
-    float edge = mag > thresh ? 1.0 : 0.0;
+    float edge = smoothstep(thresh * 0.5, thresh * 1.5, mag);
 
-    // Black edges on transparent background
-    gl_FragColor = vec4(0.0, 0.0, 0.0, edge);
+    // Output as grayscale (white background, dark edges)
+    float gray = 1.0 - edge;
+    gl_FragColor = vec4(gray, gray, gray, 1.0);
   }
 `;
 
@@ -128,40 +130,66 @@ export function detectEdgesWebGL(imageData, threshold) {
 
   const { width, height } = imageData;
 
-  // Safety limit - don't process images larger than 4K
-  const maxPixels = 4096 * 4096;
-  if (width * height > maxPixels) {
-    console.warn('Image too large for WebGL edge detection');
-    return null;
-  }
+  // Limit resolution for speed - max 2048px on longest side
+  const maxSize = 2048;
+  const scale = Math.min(1, maxSize / Math.max(width, height));
+  const w = Math.round(width * scale);
+  const h = Math.round(height * scale);
 
   // Resize canvas
-  glCanvas.width = width;
-  glCanvas.height = height;
-  gl.viewport(0, 0, width, height);
+  glCanvas.width = w;
+  glCanvas.height = h;
+  gl.viewport(0, 0, w, h);
 
-  // Upload image to texture - need to use the data array for ImageData
+  // If we need to downsample, create a smaller canvas first
+  let uploadData = imageData.data;
+  let uploadWidth = width;
+  let uploadHeight = height;
+
+  if (scale < 1) {
+    // Downsample using canvas for quality
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = w;
+    tempCanvas.height = h;
+    const tempCtx = tempCanvas.getContext('2d');
+
+    // Create ImageData as image source
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = width;
+    srcCanvas.height = height;
+    const srcCtx = srcCanvas.getContext('2d');
+    srcCtx.putImageData(imageData, 0, 0);
+
+    // Draw scaled down
+    tempCtx.drawImage(srcCanvas, 0, 0, w, h);
+    const scaledData = tempCtx.getImageData(0, 0, w, h);
+    uploadData = scaledData.data;
+    uploadWidth = w;
+    uploadHeight = h;
+  }
+
+  // Upload image to texture
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, imageData.data);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, uploadWidth, uploadHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, uploadData);
 
   // Set uniforms
-  gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), width, height);
+  gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), w, h);
   gl.uniform1f(gl.getUniformLocation(program, 'u_threshold'), threshold);
 
   // Render
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 
   // Read back result directly into ImageData to minimize allocations
-  const imageDataResult = new ImageData(width, height);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, imageDataResult.data);
+  const imageDataResult = new ImageData(w, h);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, imageDataResult.data);
 
   // Flip vertically in-place (WebGL has inverted Y)
   const data = imageDataResult.data;
-  const rowSize = width * 4;
+  const rowSize = w * 4;
   const temp = new Uint8ClampedArray(rowSize);
-  for (let y = 0; y < height / 2; y++) {
+  for (let y = 0; y < h / 2; y++) {
     const topRow = y * rowSize;
-    const bottomRow = (height - 1 - y) * rowSize;
+    const bottomRow = (h - 1 - y) * rowSize;
     // Swap rows
     temp.set(data.subarray(topRow, topRow + rowSize));
     data.copyWithin(topRow, bottomRow, bottomRow + rowSize);
