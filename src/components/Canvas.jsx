@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { useMantineTheme, Text, Stack, Box } from '@mantine/core';
+import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { calculateGridArea, generateGridLines, generateCellLabels, getCellCount } from '../utils/gridUtils';
 
@@ -25,8 +25,13 @@ export function Canvas({
 }) {
   const canvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const theme = useMantineTheme();
   const animationFrameRef = useRef(null);
+
+  // Store container dimensions in a ref to avoid re-creating render callback
+  const containerSizeRef = useRef({ width: 0, height: 0 });
+  if (containerRect.width && containerRect.height) {
+    containerSizeRef.current = { width: containerRect.width, height: containerRect.height };
+  }
 
   // Render everything to canvas
   const render = useCallback(() => {
@@ -34,7 +39,7 @@ export function Canvas({
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
-    const { width, height } = containerRect;
+    const { width, height } = containerSizeRef.current;
 
     if (!width || !height) return;
 
@@ -157,7 +162,7 @@ export function Canvas({
     }
 
     ctx.restore();
-  }, [image, processedImage, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel, containerRect]);
+  }, [image, processedImage, edgeMap, imageDimensions, zoom, panOffset, gridEnabled, gridOpacity, gridLevel]);
 
   // Render on changes using requestAnimationFrame
   useEffect(() => {
@@ -172,6 +177,17 @@ export function Canvas({
       }
     };
   }, [render]);
+
+  // Re-render when container size changes
+  useEffect(() => {
+    if (containerRect.width && containerRect.height) {
+      containerSizeRef.current = { width: containerRect.width, height: containerRect.height };
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      animationFrameRef.current = requestAnimationFrame(render);
+    }
+  }, [containerRect.width, containerRect.height, render]);
 
   // Handle wheel event with passive: false
   useEffect(() => {

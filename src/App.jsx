@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   MantineProvider,
   AppShell,
@@ -23,7 +23,6 @@ const MIN_WIDTH = 900;
 function App() {
   const { width: viewportWidth } = useViewportSize();
 
-  // Image loading
   const {
     image,
     imageData,
@@ -33,10 +32,8 @@ function App() {
     loadImage
   } = useImageLoader();
 
-  // Canvas size state
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
 
-  // Pan/Zoom
   const {
     zoom,
     panOffset,
@@ -48,7 +45,6 @@ function App() {
     handleMouseLeave
   } = usePanZoom(imageDimensions, canvasSize);
 
-  // Grid settings with persistence
   const [gridEnabled, setGridEnabled] = useLocalStorage({
     key: 'sketch-helper-grid-enabled',
     defaultValue: true
@@ -62,7 +58,6 @@ function App() {
     defaultValue: 0
   });
 
-  // Image processing
   const {
     processedImage,
     edgeMap,
@@ -82,14 +77,14 @@ function App() {
     setPosterizeBlend
   } = useImageProcessing(imageData);
 
-  // Fit to view when image is loaded or canvas size changes
+  const prevImageRef = useRef(null);
   useEffect(() => {
-    if (image && canvasSize.width > 0) {
+    if (image && image !== prevImageRef.current && canvasSize.width > 0) {
+      prevImageRef.current = image;
       fitToView();
     }
-  }, [image, canvasSize.width, canvasSize.height]);
+  }, [image, canvasSize.width, canvasSize.height, fitToView]);
 
-  // Handle file drop
   const handleDrop = useCallback((e) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
@@ -102,12 +97,15 @@ function App() {
     e.preventDefault();
   }, []);
 
-  // Track canvas size via ResizeObserver in the component
   const handleCanvasSizeChange = useCallback((width, height) => {
-    setCanvasSize({ width, height });
+    setCanvasSize(prev => {
+      if (prev.width === width && prev.height === height) {
+        return prev;
+      }
+      return { width, height };
+    });
   }, []);
 
-  // Show message for small screens
   if (viewportWidth < MIN_WIDTH && viewportWidth > 0) {
     return (
       <MantineProvider defaultColorScheme="dark">
@@ -125,7 +123,6 @@ function App() {
             <Title order={2} mb="md">Desktop Required</Title>
             <Text c="dimmed">
               This application requires a screen width of at least {MIN_WIDTH}px.
-              Please use a desktop browser for the best experience.
             </Text>
           </div>
         </Box>
@@ -145,10 +142,7 @@ function App() {
             <Title order={3}>Sketch Helper</Title>
 
             <Group>
-              <FileButton
-                onChange={loadImage}
-                accept="image/jpeg,image/png,image/webp"
-              >
+              <FileButton onChange={loadImage} accept="image/jpeg,image/png,image/webp">
                 {(props) => (
                   <Button {...props} variant="filled" loading={isLoading}>
                     Upload Image
@@ -156,30 +150,16 @@ function App() {
                 )}
               </FileButton>
 
-              <Button
-                variant="light"
-                onClick={fitToView}
-                disabled={!image}
-              >
+              <Button variant="light" onClick={fitToView} disabled={!image}>
                 Fit to View
               </Button>
             </Group>
           </Group>
         </AppShell.Header>
 
-        <AppShell.Main
-          style={{
-            height: 'calc(100vh - 60px)',
-            display: 'flex'
-          }}
-        >
+        <AppShell.Main style={{ height: 'calc(100vh - 60px)', display: 'flex' }}>
           <Box
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden'
-            }}
+            style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
@@ -209,31 +189,24 @@ function App() {
           </Box>
 
           <ControlPanel
-            // Grid controls
             gridEnabled={gridEnabled}
             onGridEnabledChange={setGridEnabled}
             gridOpacity={gridOpacity}
             onGridOpacityChange={setGridOpacity}
             gridLevel={gridLevel}
             onGridLevelChange={setGridLevel}
-
-            // Edge controls
             edgesEnabled={edgesEnabled}
             onEdgesEnabledChange={setEdgesEnabled}
             edgeThreshold={edgeThreshold}
             onEdgeThresholdChange={setEdgeThreshold}
             edgeThickness={edgeThickness}
             onEdgeThicknessChange={setEdgeThickness}
-
-            // Value controls
             posterizeEnabled={posterizeEnabled}
             onPosterizeEnabledChange={setPosterizeEnabled}
             posterizeSteps={posterizeSteps}
             onPosterizeStepsChange={setPosterizeSteps}
             posterizeBlend={posterizeBlend}
             onPosterizeBlendChange={setPosterizeBlend}
-
-            // Contrast controls
             contrast={contrast}
             onContrastChange={setContrast}
           />

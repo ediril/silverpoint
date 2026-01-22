@@ -1,22 +1,29 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 
-/**
- * Hook for handling image loading from files
- * Stores the original image and its ImageData for processing
- */
+const LOAD_TIMEOUT_MS = 5000;
+
 export function useImageLoader() {
   const [image, setImage] = useState(null);
   const [imageData, setImageData] = useState(null);
   const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const timeoutRef = useRef(null);
+  const urlRef = useRef(null);
 
   const loadImage = useCallback((file) => {
-    if (!file) return;
+    if (!file) {
+      setError('No file selected');
+      return;
+    }
 
     // Validate file type
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const validExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+    const fileName = file.name?.toLowerCase() || '';
+    const hasValidExtension = validExtensions.some(ext => fileName.endsWith(ext));
+
+    if (!validTypes.includes(file.type) && !hasValidExtension) {
       setError('Please upload a JPG, PNG, or WebP image');
       return;
     }
@@ -24,44 +31,73 @@ export function useImageLoader() {
     setIsLoading(true);
     setError(null);
 
-    const reader = new FileReader();
+    // Revoke previous URL if any
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+    }
 
-    reader.onload = (e) => {
-      const img = new Image();
+    let url;
+    try {
+      url = URL.createObjectURL(file);
+      urlRef.current = url;
+    } catch (err) {
+      setError('Failed to read file: ' + err.message);
+      setIsLoading(false);
+      return;
+    }
 
-      img.onload = () => {
-        // Create an offscreen canvas to get ImageData
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
+    const img = new Image();
 
-        const data = ctx.getImageData(0, 0, img.width, img.height);
+    // Set timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = setTimeout(() => {
+      setError('Image loading timed out.');
+      setIsLoading(false);
+    }, LOAD_TIMEOUT_MS);
 
-        setImage(img);
-        setImageData(data);
-        setImageDimensions({ width: img.width, height: img.height });
-        setIsLoading(false);
-      };
+    img.onload = () => {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
 
-      img.onerror = () => {
-        setError('Failed to load image');
-        setIsLoading(false);
-      };
+      // Defer ImageData extraction to avoid blocking
+      setTimeout(() => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const data = ctx.getImageData(0, 0, img.width, img.height);
 
-      img.src = e.target.result;
+          setImage(img);
+          setImageData(data);
+          setImageDimensions({ width: img.width, height: img.height });
+          setError(null);
+        } catch (err) {
+          setError('Failed to process image: ' + err.message);
+        } finally {
+          setIsLoading(false);
+        }
+      }, 0);
     };
 
-    reader.onerror = () => {
-      setError('Failed to read file');
+    img.onerror = () => {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+      setError('Failed to load image.');
       setIsLoading(false);
     };
 
-    reader.readAsDataURL(file);
+    img.src = url;
   }, []);
 
   const clearImage = useCallback(() => {
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+      urlRef.current = null;
+    }
     setImage(null);
     setImageData(null);
     setImageDimensions({ width: 0, height: 0 });

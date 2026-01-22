@@ -1,11 +1,7 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { processImage, applySobelEdgeDetection } from '../utils/imageProcessing';
 
-/**
- * Hook for managing image processing state and cached results
- */
 export function useImageProcessing(originalImageData) {
-  // Processing settings
   const [contrast, setContrast] = useState(1.0);
 
   const [edgesEnabled, setEdgesEnabled] = useState(false);
@@ -16,18 +12,26 @@ export function useImageProcessing(originalImageData) {
   const [posterizeSteps, setPosterizeSteps] = useState(5);
   const [posterizeBlend, setPosterizeBlend] = useState(100);
 
-  // Cached results
   const [processedImage, setProcessedImage] = useState(null);
   const [edgeMap, setEdgeMap] = useState(null);
 
-  // Track last processed params to avoid unnecessary reprocessing
   const lastProcessedParams = useRef(null);
   const lastEdgeParams = useRef(null);
+  const lastImageDataRef = useRef(null);
 
   // Process main image when settings change
   useEffect(() => {
     if (!originalImageData) {
       setProcessedImage(null);
+      return;
+    }
+
+    // Skip processing if contrast is 1.0 and posterize is disabled
+    const needsProcessing = contrast !== 1.0 || posterizeEnabled;
+
+    if (!needsProcessing) {
+      setProcessedImage(null); // Use original directly
+      lastProcessedParams.current = null;
       return;
     }
 
@@ -38,23 +42,24 @@ export function useImageProcessing(originalImageData) {
       posterizeBlend
     };
 
-    // Check if params changed
+    const imageChanged = originalImageData !== lastImageDataRef.current;
     const paramsChanged = !lastProcessedParams.current ||
       JSON.stringify(currentParams) !== JSON.stringify(lastProcessedParams.current);
 
-    if (!paramsChanged) return;
+    if (!paramsChanged && !imageChanged) return;
 
-    // Use requestAnimationFrame for smoother performance
-    const frameId = requestAnimationFrame(() => {
+    // Defer processing to avoid blocking UI
+    const timeoutId = setTimeout(() => {
       const result = processImage(originalImageData, currentParams);
       setProcessedImage(result);
       lastProcessedParams.current = currentParams;
-    });
+      lastImageDataRef.current = originalImageData;
+    }, 50);
 
-    return () => cancelAnimationFrame(frameId);
+    return () => clearTimeout(timeoutId);
   }, [originalImageData, contrast, posterizeEnabled, posterizeSteps, posterizeBlend]);
 
-  // Process edge detection when settings change
+  // Process edge detection when enabled
   useEffect(() => {
     if (!originalImageData || !edgesEnabled) {
       setEdgeMap(null);
@@ -66,40 +71,36 @@ export function useImageProcessing(originalImageData) {
       thickness: edgeThickness
     };
 
-    // Check if params changed
     const paramsChanged = !lastEdgeParams.current ||
       JSON.stringify(currentParams) !== JSON.stringify(lastEdgeParams.current);
 
     if (!paramsChanged && edgeMap) return;
 
-    // Use requestAnimationFrame for smoother performance
-    const frameId = requestAnimationFrame(() => {
-      // Use processed image for edge detection if available, otherwise original
+    // Defer edge detection
+    const timeoutId = setTimeout(() => {
       const sourceData = processedImage || originalImageData;
       const result = applySobelEdgeDetection(sourceData, edgeThreshold, edgeThickness);
       setEdgeMap(result);
       lastEdgeParams.current = currentParams;
-    });
+    }, 100);
 
-    return () => cancelAnimationFrame(frameId);
-  }, [originalImageData, processedImage, edgesEnabled, edgeThreshold, edgeThickness]);
+    return () => clearTimeout(timeoutId);
+  }, [originalImageData, processedImage, edgesEnabled, edgeThreshold, edgeThickness, edgeMap]);
 
-  // Reset cached params when original image changes
+  // Reset when original image changes
   useEffect(() => {
     lastProcessedParams.current = null;
     lastEdgeParams.current = null;
   }, [originalImageData]);
 
   return {
-    // Processed results
-    processedImage: processedImage || originalImageData,
+    // Return null for processedImage when no processing needed (Canvas will use original)
+    processedImage,
     edgeMap: edgesEnabled ? edgeMap : null,
 
-    // Contrast
     contrast,
     setContrast,
 
-    // Edge detection
     edgesEnabled,
     setEdgesEnabled,
     edgeThreshold,
@@ -107,7 +108,6 @@ export function useImageProcessing(originalImageData) {
     edgeThickness,
     setEdgeThickness,
 
-    // Posterize
     posterizeEnabled,
     setPosterizeEnabled,
     posterizeSteps,
