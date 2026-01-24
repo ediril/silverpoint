@@ -31,22 +31,50 @@ const fragmentShaderSource = `
   uniform float u_contrast;
   varying vec2 v_texCoord;
 
-  float getGray(vec2 pos) {
-    float g = dot(texture2D(u_image, pos).rgb, vec3(0.299, 0.587, 0.114));
-    return floor(g * 8.0) / 8.0;
-  }
-
-  float getSobel(vec2 center) {
+  // Get grayscale value with Gaussian blur
+  // Blur radius scales with threshold to smooth out fine details at higher thresholds
+  float getBlurredGray(vec2 pos, float blurRadius) {
     vec2 onePixel = 1.0 / u_textureSize;
 
-    float tl = getGray(center + onePixel * vec2(-1, -1));
-    float t  = getGray(center + onePixel * vec2( 0, -1));
-    float tr = getGray(center + onePixel * vec2( 1, -1));
-    float l  = getGray(center + onePixel * vec2(-1,  0));
-    float r  = getGray(center + onePixel * vec2( 1,  0));
-    float bl = getGray(center + onePixel * vec2(-1,  1));
-    float b  = getGray(center + onePixel * vec2( 0,  1));
-    float br = getGray(center + onePixel * vec2( 1,  1));
+    if (blurRadius < 0.5) {
+      // No blur for low threshold
+      float g = dot(texture2D(u_image, pos).rgb, vec3(0.299, 0.587, 0.114));
+      return floor(g * 8.0) / 8.0;
+    }
+
+    // 5x5 Gaussian kernel weights (sigma ~1.0)
+    float sum = 0.0;
+    float weight = 0.0;
+
+    for (float dy = -2.0; dy <= 2.0; dy += 1.0) {
+      for (float dx = -2.0; dx <= 2.0; dx += 1.0) {
+        vec2 offset = vec2(dx, dy) * blurRadius;
+        float g = dot(texture2D(u_image, pos + onePixel * offset).rgb, vec3(0.299, 0.587, 0.114));
+        // Gaussian weight approximation
+        float d = length(vec2(dx, dy));
+        float w = exp(-d * d / 2.0);
+        sum += g * w;
+        weight += w;
+      }
+    }
+
+    float gray = sum / weight;
+    return floor(gray * 8.0) / 8.0;
+  }
+
+  float getSobel(vec2 center, float blurRadius) {
+    vec2 onePixel = 1.0 / u_textureSize;
+
+    // Keep Sobel at 1-pixel sampling for thin lines
+    // The blur handles smoothing, Sobel detects edges in the blurred image
+    float tl = getBlurredGray(center + onePixel * vec2(-1, -1), blurRadius);
+    float t  = getBlurredGray(center + onePixel * vec2( 0, -1), blurRadius);
+    float tr = getBlurredGray(center + onePixel * vec2( 1, -1), blurRadius);
+    float l  = getBlurredGray(center + onePixel * vec2(-1,  0), blurRadius);
+    float r  = getBlurredGray(center + onePixel * vec2( 1,  0), blurRadius);
+    float bl = getBlurredGray(center + onePixel * vec2(-1,  1), blurRadius);
+    float b  = getBlurredGray(center + onePixel * vec2( 0,  1), blurRadius);
+    float br = getBlurredGray(center + onePixel * vec2( 1,  1), blurRadius);
 
     float gx = -tl + tr - 2.0*l + 2.0*r - bl + br;
     float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
@@ -55,8 +83,14 @@ const fragmentShaderSource = `
 
   void main() {
     vec2 onePixel = 1.0 / u_textureSize;
-    float thresh = 0.475 + (u_threshold / 100.0) * 0.725;
-    float mag = getSobel(v_texCoord);
+
+    // Threshold and blur radius both scale with the slider
+    // Higher threshold = more blur = focus on major features only
+    float t = u_threshold / 100.0;
+    float thresh = 0.3 + t * 0.9;
+    float blurRadius = t * 4.0;  // 0 to 4 pixel blur radius
+
+    float mag = getSobel(v_texCoord, blurRadius);
 
     if (mag <= thresh) {
       gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
@@ -65,14 +99,14 @@ const fragmentShaderSource = `
 
     // Count edge neighbors for noise removal
     int neighbors = 0;
-    if (getSobel(v_texCoord + onePixel * vec2(-1, -1)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 0, -1)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 1, -1)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2(-1,  0)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 1,  0)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2(-1,  1)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 0,  1)) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 1,  1)) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2(-1, -1), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2( 0, -1), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2( 1, -1), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2(-1,  0), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2( 1,  0), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2(-1,  1), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2( 0,  1), blurRadius) > thresh) neighbors++;
+    if (getSobel(v_texCoord + onePixel * vec2( 1,  1), blurRadius) > thresh) neighbors++;
 
     float edge = neighbors >= 2 ? 0.0 : 1.0;
 
