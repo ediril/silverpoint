@@ -51,8 +51,7 @@ export function GridControls({
           data={[
             { label: 'L', value: '0' },
             { label: 'M', value: '1' },
-            { label: 'S', value: '2' },
-            { label: 'XS', value: '3' }
+            { label: 'S', value: '2' }
           ]}
         />
       </div>
