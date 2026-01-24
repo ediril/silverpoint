@@ -29,7 +29,8 @@ const LEVEL2_SUBCELLS = ['t<', 't>', 'b<', 'b>'];
 const LINE_WEIGHTS = {
   0: 3,
   1: 2,
-  2: 1
+  2: 1,
+  3: 0.5
 };
 
 /**
@@ -125,7 +126,9 @@ export function getLineLevel(index, subsPerCell, currentLevel) {
   if (index % subsPerCell === 0) return 0;
   if (currentLevel === 1) return 1;
   if (index % (subsPerCell / 2) === 0) return 1;
-  return 2;
+  if (currentLevel === 2) return 2;
+  if (index % (subsPerCell / 4) === 0) return 2;
+  return 3;
 }
 
 /**
@@ -174,10 +177,13 @@ export function generateGridLines(gridArea, level) {
 
 /**
  * Generate cell labels data for rendering
+ * Labels are capped at level 2 (no labels for level 3/XS subdivisions)
  */
 export function generateCellLabels(gridArea, level) {
   const { left, top, cellSize, cols, rows } = gridArea;
-  const subsPerCell = getSubdivisionsPerCell(level);
+  // Cap label level at 2 - XS (level 3) doesn't get its own labels
+  const labelLevel = Math.min(level, 2);
+  const subsPerCell = getSubdivisionsPerCell(labelLevel);
   const subCellSize = cellSize / subsPerCell;
 
   const totalCols = cols * subsPerCell;
@@ -189,7 +195,7 @@ export function generateCellLabels(gridArea, level) {
     for (let col = 0; col < totalCols; col++) {
       const x = left + col * subCellSize;
       const y = top + row * subCellSize;
-      const label = getCellLabel(col, row, level, gridArea);
+      const label = getCellLabel(col, row, labelLevel, gridArea);
 
       labels.push({
         x,
