@@ -11,7 +11,7 @@ import { renderEdgesWebGL } from '../utils/webglEdgeRenderer';
  */
 
 // Draw grid overlay
-function drawGrid(ctx, gridArea, gridLevel, zoom, lightMode) {
+function drawGrid(ctx, gridArea, gridLevel, zoom, lightMode, showLabels) {
   const lines = generateGridLines(gridArea, gridLevel);
   lines.sort((a, b) => b.level - a.level);
 
@@ -29,33 +29,35 @@ function drawGrid(ctx, gridArea, gridLevel, zoom, lightMode) {
   });
   ctx.setLineDash([]);
 
-  const labels = generateCellLabels(gridArea, gridLevel);
-  const subsPerCell = getSubdivisionsPerCell(gridLevel);
-  const subCellSize = gridArea.cellSize / subsPerCell;
-  const fontSize = Math.max(8, Math.min(subCellSize * 0.2, 16)) / zoom;
+  if (showLabels) {
+    const labels = generateCellLabels(gridArea, gridLevel);
+    const subsPerCell = getSubdivisionsPerCell(gridLevel);
+    const subCellSize = gridArea.cellSize / subsPerCell;
+    const fontSize = Math.max(8, Math.min(subCellSize * 0.2, 16)) / zoom;
 
-  labels.forEach(({ x, y, label }) => {
-    const padding = 4 / zoom;
-    ctx.font = `bold ${fontSize}px monospace`;
-    const textX = x + padding;
-    const textY = y + padding + fontSize * 0.85;
+    labels.forEach(({ x, y, label }) => {
+      const padding = 4 / zoom;
+      ctx.font = `bold ${fontSize}px monospace`;
+      const textX = x + padding;
+      const textY = y + padding + fontSize * 0.85;
 
-    // Scale outline width with font size for consistent appearance
-    ctx.lineWidth = Math.max(2, fontSize * 0.3) / zoom;
-    ctx.lineJoin = 'round';
-    ctx.miterLimit = 2;
-    if (lightMode) {
-      // White text with black outline
-      ctx.strokeStyle = 'black';
-      ctx.fillStyle = 'white';
-    } else {
-      // Black text with white outline
-      ctx.strokeStyle = 'white';
-      ctx.fillStyle = 'black';
-    }
-    ctx.strokeText(label, textX, textY);
-    ctx.fillText(label, textX, textY);
-  });
+      // Scale outline width with font size for consistent appearance
+      ctx.lineWidth = fontSize * 0.25;
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      if (lightMode) {
+        // White text with black outline
+        ctx.strokeStyle = 'black';
+        ctx.fillStyle = 'white';
+      } else {
+        // Black text with white outline
+        ctx.strokeStyle = 'white';
+        ctx.fillStyle = 'black';
+      }
+      ctx.strokeText(label, textX, textY);
+      ctx.fillText(label, textX, textY);
+    });
+  }
 }
 
 export function Canvas({
@@ -76,6 +78,7 @@ export function Canvas({
   gridEnabled,
   gridLevel,
   gridLightMode,
+  gridShowLabels,
   onSizeChange,
   contrast = 1,
   grayscale = false
@@ -163,11 +166,11 @@ export function Canvas({
       ctx.scale(zoom, zoom);
 
       const gridArea = calculateGridArea(imageDimensions.width, imageDimensions.height);
-      drawGrid(ctx, gridArea, gridLevel, zoom, gridLightMode);
+      drawGrid(ctx, gridArea, gridLevel, zoom, gridLightMode, gridShowLabels);
 
       ctx.restore();
     }
-  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, gridLightMode, containerRect.width, containerRect.height]);
+  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, gridLightMode, gridShowLabels, containerRect.width, containerRect.height]);
 
   // Handle wheel event
   useEffect(() => {

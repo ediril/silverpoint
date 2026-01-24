@@ -82,6 +82,10 @@ function App() {
     key: 'sketch-helper-grid-light-mode',
     defaultValue: false
   });
+  const [gridShowLabels, setGridShowLabels] = useLocalStorage({
+    key: 'sketch-helper-grid-show-labels',
+    defaultValue: true
+  });
 
   const {
     contrast,
@@ -214,6 +218,7 @@ function App() {
               gridEnabled={gridEnabled}
               gridLevel={gridLevel}
               gridLightMode={gridLightMode}
+              gridShowLabels={gridShowLabels}
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
               grayscale={grayscale}
@@ -228,6 +233,8 @@ function App() {
             onGridLevelChange={setGridLevel}
             gridLightMode={gridLightMode}
             onGridLightModeChange={setGridLightMode}
+            gridShowLabels={gridShowLabels}
+            onGridShowLabelsChange={setGridShowLabels}
             edgesEnabled={edgesEnabled}
             onEdgesEnabledChange={setEdgesEnabled}
             edgeThreshold={edgeThreshold}

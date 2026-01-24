@@ -17,6 +17,8 @@ export function ControlPanel({
   onGridLevelChange,
   gridLightMode,
   onGridLightModeChange,
+  gridShowLabels,
+  onGridShowLabelsChange,
 
   // Edge controls
   edgesEnabled,
@@ -70,6 +72,8 @@ export function ControlPanel({
             onLevelChange={onGridLevelChange}
             lightMode={gridLightMode}
             onLightModeChange={onGridLightModeChange}
+            showLabels={gridShowLabels}
+            onShowLabelsChange={onGridShowLabelsChange}
           />
 
           <Divider />
