@@ -20,7 +20,7 @@ function getRowLabel(index) {
 }
 
 // Level 1 subcells: ^, >, V, < (2x2 within each cell)
-const LEVEL1_SUBCELLS = ['^<', '^>', 'v<', 'v>'];
+const LEVEL1_SUBCELLS = ['T<', 'T>', 'B<', 'B>'];
 
 // Level 2 subcells: a, b, c, d (2x2 within each level 1 cell)
 const LEVEL2_SUBCELLS = ['t<', 't>', 'b<', 'b>'];
