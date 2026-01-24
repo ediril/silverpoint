@@ -37,8 +37,24 @@ function drawGrid(ctx, gridArea, gridLevel, zoom, lightMode) {
   labels.forEach(({ x, y, label }) => {
     const padding = 4 / zoom;
     ctx.font = `bold ${fontSize}px monospace`;
-    ctx.fillStyle = lightMode ? 'white' : 'black';
-    ctx.fillText(label, x + padding, y + padding + fontSize * 0.85);
+    const textX = x + padding;
+    const textY = y + padding + fontSize * 0.85;
+
+    // Scale outline width with font size for consistent appearance
+    ctx.lineWidth = Math.max(2, fontSize * 0.3) / zoom;
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    if (lightMode) {
+      // White text with black outline
+      ctx.strokeStyle = 'black';
+      ctx.fillStyle = 'white';
+    } else {
+      // Black text with white outline
+      ctx.strokeStyle = 'white';
+      ctx.fillStyle = 'black';
+    }
+    ctx.strokeText(label, textX, textY);
+    ctx.fillText(label, textX, textY);
   });
 }
 
