@@ -55,7 +55,7 @@ const fragmentShaderSource = `
 
   void main() {
     vec2 onePixel = 1.0 / u_textureSize;
-    float thresh = 0.475 + (u_threshold / 100.0) * 0.125;
+    float thresh = 0.475 + (u_threshold / 100.0) * 0.725;
     float mag = getSobel(v_texCoord);
 
     if (mag <= thresh) {
