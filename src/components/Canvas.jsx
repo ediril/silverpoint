@@ -11,13 +11,15 @@ import { renderEdgesWebGL } from '../utils/webglEdgeRenderer';
  */
 
 // Draw grid overlay
-function drawGrid(ctx, gridArea, gridLevel, zoom) {
+function drawGrid(ctx, gridArea, gridLevel, zoom, lightMode) {
   const lines = generateGridLines(gridArea, gridLevel);
   lines.sort((a, b) => b.level - a.level);
 
+  const color = lightMode ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.8)';
+
   lines.forEach(line => {
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.strokeStyle = color;
     ctx.lineWidth = line.weight / zoom;
     const dashSize = Math.max(2, 4 / zoom);
     ctx.setLineDash([dashSize, dashSize]);
@@ -35,7 +37,7 @@ function drawGrid(ctx, gridArea, gridLevel, zoom) {
   labels.forEach(({ x, y, label }) => {
     const padding = 4 / zoom;
     ctx.font = `bold ${fontSize}px monospace`;
-    ctx.fillStyle = 'black';
+    ctx.fillStyle = lightMode ? 'white' : 'black';
     ctx.fillText(label, x + padding, y + padding + fontSize * 0.85);
   });
 }
@@ -52,8 +54,12 @@ export function Canvas({
   onMouseMove,
   onMouseUp,
   onMouseLeave,
+  onTouchStart,
+  onTouchMove,
+  onTouchEnd,
   gridEnabled,
   gridLevel,
+  gridLightMode,
   onSizeChange,
   contrast = 1,
   grayscale = false
@@ -141,11 +147,11 @@ export function Canvas({
       ctx.scale(zoom, zoom);
 
       const gridArea = calculateGridArea(imageDimensions.width, imageDimensions.height);
-      drawGrid(ctx, gridArea, gridLevel, zoom);
+      drawGrid(ctx, gridArea, gridLevel, zoom, gridLightMode);
 
       ctx.restore();
     }
-  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, containerRect.width, containerRect.height]);
+  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, gridLightMode, containerRect.width, containerRect.height]);
 
   // Handle wheel event
   useEffect(() => {
@@ -202,6 +208,9 @@ export function Canvas({
       onMouseMove={onMouseMove}
       onMouseUp={onMouseUp}
       onMouseLeave={onMouseLeave}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
     >
       {/* Image layer - CSS filter for GPU-accelerated contrast/grayscale */}
       <canvas

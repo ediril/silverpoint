@@ -13,6 +13,11 @@ export function usePanZoom(imageDimensions, canvasSize) {
   const isPanning = useRef(false);
   const lastMousePos = useRef({ x: 0, y: 0 });
 
+  // Touch gesture state
+  const lastTouchDistance = useRef(0);
+  const lastTouchCenter = useRef({ x: 0, y: 0 });
+  const isTouching = useRef(false);
+
   /**
    * Calculate zoom and offset to fit image in canvas
    */
@@ -48,8 +53,6 @@ export function usePanZoom(imageDimensions, canvasSize) {
     if (newZoom === zoom) return;
 
     // Zoom centered on cursor position
-    const zoomRatio = newZoom / zoom;
-
     // Calculate the point under cursor in image space before zoom
     const imageX = (mouseX - panOffset.x) / zoom;
     const imageY = (mouseY - panOffset.y) / zoom;
@@ -105,6 +108,105 @@ export function usePanZoom(imageDimensions, canvasSize) {
     e.currentTarget.style.cursor = 'grab';
   }, []);
 
+  /**
+   * Get distance between two touch points
+   */
+  const getTouchDistance = (touches) => {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  /**
+   * Get center point between two touches
+   */
+  const getTouchCenter = (touches, rect) => {
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2 - rect.left,
+      y: (touches[0].clientY + touches[1].clientY) / 2 - rect.top
+    };
+  };
+
+  /**
+   * Handle touch start for pinch-zoom and pan
+   */
+  const handleTouchStart = useCallback((e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      lastTouchDistance.current = getTouchDistance(e.touches);
+      const rect = e.currentTarget.getBoundingClientRect();
+      lastTouchCenter.current = getTouchCenter(e.touches, rect);
+      isTouching.current = true;
+    } else if (e.touches.length === 1) {
+      isTouching.current = true;
+      lastTouchCenter.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    }
+  }, []);
+
+  /**
+   * Handle touch move for pinch-zoom and pan
+   */
+  const handleTouchMove = useCallback((e) => {
+    if (!isTouching.current) return;
+
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const newDistance = getTouchDistance(e.touches);
+      const newCenter = getTouchCenter(e.touches, rect);
+
+      // Calculate zoom
+      const scale = newDistance / lastTouchDistance.current;
+      const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * scale));
+
+      if (newZoom !== zoom) {
+        // Zoom centered on pinch center
+        const imageX = (newCenter.x - panOffset.x) / zoom;
+        const imageY = (newCenter.y - panOffset.y) / zoom;
+        const newOffsetX = newCenter.x - imageX * newZoom;
+        const newOffsetY = newCenter.y - imageY * newZoom;
+
+        setZoom(newZoom);
+        setPanOffset({ x: newOffsetX, y: newOffsetY });
+      }
+
+      lastTouchDistance.current = newDistance;
+      lastTouchCenter.current = newCenter;
+    } else if (e.touches.length === 1) {
+      // Single finger pan
+      const deltaX = e.touches[0].clientX - lastTouchCenter.current.x;
+      const deltaY = e.touches[0].clientY - lastTouchCenter.current.y;
+
+      setPanOffset(prev => ({
+        x: prev.x + deltaX,
+        y: prev.y + deltaY
+      }));
+
+      lastTouchCenter.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    }
+  }, [zoom, panOffset]);
+
+  /**
+   * Handle touch end
+   */
+  const handleTouchEnd = useCallback((e) => {
+    if (e.touches.length === 0) {
+      isTouching.current = false;
+    } else if (e.touches.length === 1) {
+      // Switched from pinch to single finger
+      lastTouchCenter.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    }
+  }, []);
+
   return {
     zoom,
     panOffset,
@@ -114,6 +216,9 @@ export function usePanZoom(imageDimensions, canvasSize) {
     handleMouseMove,
     handleMouseUp,
     handleMouseLeave,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd,
     setZoom,
     setPanOffset
   };

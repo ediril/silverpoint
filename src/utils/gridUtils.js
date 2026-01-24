@@ -19,11 +19,11 @@ function getRowLabel(index) {
   return String(index + 1);
 }
 
-// Level 1 subcells: a, b, c, d (2x2 within each cell)
-const LEVEL1_SUBCELLS = ['a', 'b', 'c', 'd'];
+// Level 1 subcells: ^, >, V, < (2x2 within each cell)
+const LEVEL1_SUBCELLS = ['^<', '^>', 'v<', 'v>'];
 
-// Level 2 subcells: 1, 2, 3, 4 (2x2 within each level 1 cell)
-const LEVEL2_SUBCELLS = ['1', '2', '3', '4'];
+// Level 2 subcells: a, b, c, d (2x2 within each level 1 cell)
+const LEVEL2_SUBCELLS = ['t<', 't>', 'b<', 'b>'];
 
 // Line weights for each level
 const LINE_WEIGHTS = {
@@ -50,9 +50,9 @@ export function calculateGridArea(imageWidth, imageHeight) {
   const gridWidth = cols * cellSize;
   const gridHeight = rows * cellSize;
 
-  // Center the grid on the image
-  const left = (imageWidth - gridWidth) / 2;
-  const top = (imageHeight - gridHeight) / 2;
+  // Align grid to top-left of image
+  const left = 0;
+  const top = 0;
 
   return {
     left,
@@ -89,14 +89,14 @@ export function getCellLabel(col, row, level, gridArea) {
   const baseCol = Math.floor(col / subsPerCell);
   const baseRow = Math.floor(row / subsPerCell);
 
-  let label = getColumnLabel(baseCol) + getRowLabel(baseRow);
+  let label = getRowLabel(baseRow) + getColumnLabel(baseCol);
 
   if (level >= 1) {
     // Level 1 subcell (2x2 within base cell)
     const level1Col = Math.floor((col % subsPerCell) / (subsPerCell / 2));
     const level1Row = Math.floor((row % subsPerCell) / (subsPerCell / 2));
     const level1Index = level1Row * 2 + level1Col;
-    label += '-' + LEVEL1_SUBCELLS[level1Index];
+    label += ' ' + LEVEL1_SUBCELLS[level1Index];
   }
 
   if (level >= 2) {
@@ -104,7 +104,7 @@ export function getCellLabel(col, row, level, gridArea) {
     const level2Col = col % 2;
     const level2Row = row % 2;
     const level2Index = level2Row * 2 + level2Col;
-    label += '-' + LEVEL2_SUBCELLS[level2Index];
+    label += ' ' + LEVEL2_SUBCELLS[level2Index];
   }
 
   return label;

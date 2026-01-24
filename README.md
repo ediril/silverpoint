@@ -14,6 +14,16 @@ npm run dev
 
 Then open http://localhost:5173 in your browser.
 
+### Viewing on Mobile
+
+To view the app on your phone or tablet:
+
+```bash
+npm run dev -- --host
+```
+
+This exposes the server on your local network. Connect your mobile device to the same Wi-Fi network, then open the Network URL shown in the terminal (e.g., `http://192.168.1.xxx:5173/`).
+
 ## Usage
 
 1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file

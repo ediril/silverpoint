@@ -7,7 +7,9 @@ import {
   Button,
   FileButton,
   Box,
-  Text
+  Text,
+  ActionIcon,
+  Tooltip
 } from '@mantine/core';
 import { useLocalStorage, useViewportSize } from '@mantine/hooks';
 import '@mantine/core/styles.css';
@@ -17,11 +19,16 @@ import { ControlPanel } from './components/ControlPanel';
 import { useImageLoader } from './hooks/useImageLoader';
 import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
+import { useIOSBridge } from './hooks/useIOSBridge';
 
-const MIN_WIDTH = 900;
+const MIN_WIDTH = 600; // Lowered for iPad support
 
 function App() {
   const { width: viewportWidth } = useViewportSize();
+  const [panelCollapsed, setPanelCollapsed] = useLocalStorage({
+    key: 'sketch-helper-panel-collapsed',
+    defaultValue: false
+  });
 
   const {
     image,
@@ -33,6 +40,22 @@ function App() {
 
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
 
+  // iOS bridge for drawing controls
+  const {
+    isIOSApp,
+    drawingEnabled,
+    setDrawingEnabled,
+    tool: drawingTool,
+    setTool: setDrawingTool,
+    strokeWidth,
+    setStrokeWidth,
+    strokeOpacity,
+    setStrokeOpacity,
+    strokeColor,
+    setStrokeColor,
+    clearDrawing
+  } = useIOSBridge();
+
   const {
     zoom,
     panOffset,
@@ -41,7 +64,10 @@ function App() {
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,
-    handleMouseLeave
+    handleMouseLeave,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd
   } = usePanZoom(imageDimensions, canvasSize);
 
   const [gridEnabled, setGridEnabled] = useLocalStorage({
@@ -51,6 +77,10 @@ function App() {
   const [gridLevel, setGridLevel] = useLocalStorage({
     key: 'sketch-helper-grid-level',
     defaultValue: 0
+  });
+  const [gridLightMode, setGridLightMode] = useLocalStorage({
+    key: 'sketch-helper-grid-light-mode',
+    defaultValue: false
   });
 
   const {
@@ -140,13 +170,23 @@ function App() {
               <Button variant="light" onClick={fitToView} disabled={!image}>
                 Fit to View
               </Button>
+
+              <Tooltip label={panelCollapsed ? 'Show Controls' : 'Hide Controls'}>
+                <ActionIcon
+                  variant="light"
+                  size="lg"
+                  onClick={() => setPanelCollapsed(!panelCollapsed)}
+                >
+                  {panelCollapsed ? '◀' : '▶'}
+                </ActionIcon>
+              </Tooltip>
             </Group>
           </Group>
         </AppShell.Header>
 
-        <AppShell.Main style={{ height: 'calc(100vh - 60px)', display: 'flex' }}>
+        <AppShell.Main style={{ height: 'calc(100vh - 60px)', position: 'relative' }}>
           <Box
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+            style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
@@ -168,8 +208,12 @@ function App() {
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseLeave}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
               gridEnabled={gridEnabled}
               gridLevel={gridLevel}
+              gridLightMode={gridLightMode}
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
               grayscale={grayscale}
@@ -177,10 +221,13 @@ function App() {
           </Box>
 
           <ControlPanel
+            collapsed={panelCollapsed}
             gridEnabled={gridEnabled}
             onGridEnabledChange={setGridEnabled}
             gridLevel={gridLevel}
             onGridLevelChange={setGridLevel}
+            gridLightMode={gridLightMode}
+            onGridLightModeChange={setGridLightMode}
             edgesEnabled={edgesEnabled}
             onEdgesEnabledChange={setEdgesEnabled}
             edgeThreshold={edgeThreshold}
@@ -189,6 +236,19 @@ function App() {
             onContrastChange={setContrast}
             grayscale={grayscale}
             onGrayscaleChange={setGrayscale}
+            // iOS drawing controls
+            isIOSApp={isIOSApp}
+            drawingEnabled={drawingEnabled}
+            onDrawingEnabledChange={setDrawingEnabled}
+            drawingTool={drawingTool}
+            onDrawingToolChange={setDrawingTool}
+            strokeWidth={strokeWidth}
+            onStrokeWidthChange={setStrokeWidth}
+            strokeOpacity={strokeOpacity}
+            onStrokeOpacityChange={setStrokeOpacity}
+            strokeColor={strokeColor}
+            onStrokeColorChange={setStrokeColor}
+            onClearDrawing={clearDrawing}
           />
         </AppShell.Main>
       </AppShell>

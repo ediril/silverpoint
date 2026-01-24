@@ -7,7 +7,9 @@ export function GridControls({
   enabled,
   onEnabledChange,
   level,
-  onLevelChange
+  onLevelChange,
+  lightMode,
+  onLightModeChange
 }) {
   return (
     <Stack gap="sm">
@@ -17,6 +19,13 @@ export function GridControls({
         label="Show Grid"
         checked={enabled}
         onChange={(e) => onEnabledChange(e.currentTarget.checked)}
+      />
+
+      <Switch
+        label="Light Grid"
+        checked={lightMode}
+        onChange={(e) => onLightModeChange(e.currentTarget.checked)}
+        disabled={!enabled}
       />
 
       <div>
@@ -29,9 +38,9 @@ export function GridControls({
           onChange={(val) => onLevelChange(Number(val))}
           disabled={!enabled}
           data={[
-            { label: '0 (4×4)', value: '0' },
-            { label: '1 (8×8)', value: '1' },
-            { label: '2 (16×16)', value: '2' }
+            { label: 'L', value: '0' },
+            { label: 'M', value: '1' },
+            { label: 'S', value: '2' }
           ]}
         />
       </div>
