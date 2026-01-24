@@ -79,6 +79,7 @@ export function Canvas({
   gridLevel,
   gridLightMode,
   gridShowLabels,
+  gridCellCount = 4,
   onSizeChange,
   contrast = 1,
   grayscale = false
@@ -165,12 +166,12 @@ export function Canvas({
       ctx.translate(panOffset.x, panOffset.y);
       ctx.scale(zoom, zoom);
 
-      const gridArea = calculateGridArea(imageDimensions.width, imageDimensions.height);
+      const gridArea = calculateGridArea(imageDimensions.width, imageDimensions.height, gridCellCount);
       drawGrid(ctx, gridArea, gridLevel, zoom, gridLightMode, gridShowLabels);
 
       ctx.restore();
     }
-  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, gridLightMode, gridShowLabels, containerRect.width, containerRect.height]);
+  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, gridLightMode, gridShowLabels, gridCellCount, containerRect.width, containerRect.height]);
 
   // Handle wheel event
   useEffect(() => {

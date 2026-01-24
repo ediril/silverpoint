@@ -37,9 +37,7 @@ const LINE_WEIGHTS = {
  * Calculate the grid area covering the full image
  * Returns cell size and counts for columns/rows
  */
-export function calculateGridArea(imageWidth, imageHeight) {
-  // Base cell count is 4 for the shorter dimension
-  const baseCellCount = 4;
+export function calculateGridArea(imageWidth, imageHeight, baseCellCount = 4) {
   const minDimension = Math.min(imageWidth, imageHeight);
   const cellSize = minDimension / baseCellCount;
 
