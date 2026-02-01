@@ -333,10 +333,11 @@ function App() {
         if (fallbackUrl) {
           const iframe = document.createElement('iframe');
           iframe.style.position = 'fixed';
-          iframe.style.right = '0';
-          iframe.style.bottom = '0';
-          iframe.style.width = '0';
-          iframe.style.height = '0';
+          iframe.style.left = '-10000px';
+          iframe.style.top = '0';
+          // Give the print document a real viewport; some print engines won't center correctly in a 0x0 iframe.
+          iframe.style.width = '1000px';
+          iframe.style.height = '1000px';
           iframe.style.border = '0';
           iframe.setAttribute('aria-hidden', 'true');
           document.body.appendChild(iframe);
@@ -360,12 +361,17 @@ function App() {
     <title>${safeTitle}</title>
     <style>
       @page { margin: 0; }
-      html, body { height: 100%; margin: 0; }
-      img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      :root { --print-pad: 12mm; }
+      html, body { height: 100%; width: 100%; margin: 0; }
+      body { background: #fff; overflow: hidden; }
+      .frame { position: fixed; top: var(--print-pad); right: var(--print-pad); bottom: var(--print-pad); left: var(--print-pad); overflow: hidden; }
+      img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
     </style>
   </head>
   <body>
-    <img id="print-image" alt="${safeTitle}" />
+    <div class="frame">
+      <img id="print-image" alt="${safeTitle}" />
+    </div>
   </body>
 </html>`);
           doc.close();
@@ -406,10 +412,11 @@ function App() {
 
       const iframe = document.createElement('iframe');
       iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
+      iframe.style.left = '-10000px';
+      iframe.style.top = '0';
+      // Give the print document a real viewport; some print engines won't center correctly in a 0x0 iframe.
+      iframe.style.width = '1000px';
+      iframe.style.height = '1000px';
       iframe.style.border = '0';
       iframe.setAttribute('aria-hidden', 'true');
       document.body.appendChild(iframe);
@@ -434,12 +441,17 @@ function App() {
     <title>${safeTitle}</title>
     <style>
       @page { margin: 0; }
-      html, body { height: 100%; margin: 0; }
-      img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      :root { --print-pad: 12mm; }
+      html, body { height: 100%; width: 100%; margin: 0; }
+      body { background: #fff; overflow: hidden; }
+      .frame { position: fixed; top: var(--print-pad); right: var(--print-pad); bottom: var(--print-pad); left: var(--print-pad); overflow: hidden; }
+      img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
     </style>
   </head>
   <body>
-    <img id="print-image" alt="${safeTitle}" />
+    <div class="frame">
+      <img id="print-image" alt="${safeTitle}" />
+    </div>
   </body>
 </html>`);
       doc.close();
