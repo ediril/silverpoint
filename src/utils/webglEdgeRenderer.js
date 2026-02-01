@@ -89,24 +89,17 @@ const fragmentShaderSource = `
     // Threshold and blur radius both scale with the slider
     // Higher threshold = more blur = focus on major features only
     float t = u_threshold / 100.0;
-    float blurRadius = pow(t, 1.15) * 1.5; // thinner lines: less blur
-    float levels = mix(40.0, 12.0, t);     // slightly more quantization detail
+    float blurRadius = pow(t, 1.15) * 0.6; // thinner lines: much less blur
+    float levels = mix(48.0, 14.0, t);     // slightly more quantization detail
 
     // Hysteresis thresholds: keep connected weak edges near strong edges
-    float low = mix(0.08, 0.22, t);
-    float high = low + mix(0.08, 0.18, t);
+    float high = mix(0.14, 0.32, t);
+    float low = max(0.0, high - mix(0.05, 0.12, t));
 
     float mag = getSobel(v_texCoord, blurRadius, levels);
     float strong = step(high, mag);
     float weak = step(low, mag);
-
-    float strongNeighbor = 0.0;
-    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2(-1.0,  0.0), blurRadius, levels)));
-    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2( 1.0,  0.0), blurRadius, levels)));
-    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2( 0.0, -1.0), blurRadius, levels)));
-    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2( 0.0,  1.0), blurRadius, levels)));
-
-    float keep = max(strong, weak * strongNeighbor);
+    float keep = max(strong, weak * 0.0);
 
     // Crisp edges (less feathering => thinner strokes).
     float strength = keep;

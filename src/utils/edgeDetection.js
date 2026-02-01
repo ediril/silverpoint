@@ -15,8 +15,8 @@ function quantize(value, levels) {
 function computeGradients(imageData) {
   const { data, width, height } = imageData;
 
-  // Small for speed - 512px max
-  const maxSize = 512;
+  // Higher for finer edges in print fallback
+  const maxSize = 768;
   const scale = Math.min(1, maxSize / Math.max(width, height));
   const w = Math.round(width * scale);
   const h = Math.round(height * scale);
