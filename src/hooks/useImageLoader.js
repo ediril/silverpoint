@@ -11,6 +11,61 @@ export function useImageLoader() {
   const timeoutRef = useRef(null);
   const urlRef = useRef(null);
 
+  const clearLoadTimeout = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  }, []);
+
+  const revokeObjectUrlIfNeeded = useCallback(() => {
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+      urlRef.current = null;
+    }
+  }, []);
+
+  const loadImageFromUrl = useCallback((url, name = '') => {
+    if (!url) {
+      setError('No image URL provided');
+      setImageName('');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    // Revoke previous object URL if any (URLs passed here aren't revoked)
+    revokeObjectUrlIfNeeded();
+    clearLoadTimeout();
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    timeoutRef.current = setTimeout(() => {
+      setError('Image loading timed out.');
+      setIsLoading(false);
+    }, LOAD_TIMEOUT_MS);
+
+    img.onload = () => {
+      clearLoadTimeout();
+      setImage(img);
+      setImageName(name || '');
+      setImageDimensions({ width: img.width, height: img.height });
+      setError(null);
+      setIsLoading(false);
+    };
+
+    img.onerror = () => {
+      clearLoadTimeout();
+      setError('Failed to load image.');
+      setImageName('');
+      setIsLoading(false);
+    };
+
+    img.src = url;
+  }, [clearLoadTimeout, revokeObjectUrlIfNeeded]);
+
   const loadImage = useCallback((file) => {
     if (!file) {
       setError('No file selected');
@@ -34,9 +89,7 @@ export function useImageLoader() {
     setError(null);
 
     // Revoke previous URL if any
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current);
-    }
+    revokeObjectUrlIfNeeded();
 
     let url;
     try {
@@ -51,17 +104,14 @@ export function useImageLoader() {
     const img = new Image();
 
     // Set timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    clearLoadTimeout();
     timeoutRef.current = setTimeout(() => {
       setError('Image loading timed out.');
       setIsLoading(false);
     }, LOAD_TIMEOUT_MS);
 
     img.onload = () => {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
+      clearLoadTimeout();
 
       // Image loaded - no need for getImageData, WebGL uploads directly from Image
       setImage(img);
@@ -72,26 +122,22 @@ export function useImageLoader() {
     };
 
     img.onerror = () => {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
+      clearLoadTimeout();
       setError('Failed to load image.');
       setImageName('');
       setIsLoading(false);
     };
 
     img.src = url;
-  }, []);
+  }, [clearLoadTimeout, revokeObjectUrlIfNeeded]);
 
   const clearImage = useCallback(() => {
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
-    }
+    revokeObjectUrlIfNeeded();
     setImage(null);
     setImageName('');
     setImageDimensions({ width: 0, height: 0 });
     setError(null);
-  }, []);
+  }, [revokeObjectUrlIfNeeded]);
 
   return {
     image,
@@ -100,6 +146,7 @@ export function useImageLoader() {
     isLoading,
     error,
     loadImage,
+    loadImageFromUrl,
     clearImage
   };
 }

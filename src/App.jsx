@@ -9,7 +9,8 @@ import {
   Box,
   Text,
   ActionIcon,
-  Tooltip
+  Tooltip,
+  Menu
 } from '@mantine/core';
 import { useLocalStorage, useViewportSize } from '@mantine/hooks';
 import '@mantine/core/styles.css';
@@ -20,6 +21,9 @@ import { useImageLoader } from './hooks/useImageLoader';
 import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
+
+import jenniferImageUrl from './assets/people/jennifer.jpg';
+import einsteinImageUrl from './assets/people/einstein.jpeg';
 
 const MIN_WIDTH = 600; // Lowered for iPad support
 
@@ -36,7 +40,8 @@ function App() {
     imageDimensions,
     isLoading,
     error,
-    loadImage
+    loadImage,
+    loadImageFromUrl
   } = useImageLoader();
 
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
@@ -271,6 +276,22 @@ function App() {
                   </Button>
                 )}
               </FileButton>
+
+              <Menu withinPortal position="bottom-end">
+                <Menu.Target>
+                  <Button variant="light" loading={isLoading}>
+                    Sample Images
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item onClick={() => loadImageFromUrl(jenniferImageUrl, 'Jennifer (built-in)')}>
+                    Jennifer
+                  </Menu.Item>
+                  <Menu.Item onClick={() => loadImageFromUrl(einsteinImageUrl, 'Einstein (built-in)')}>
+                    Einstein
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
 
               <Button variant="light" onClick={fitToView} disabled={!image}>
                 Fit to View
