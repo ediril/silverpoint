@@ -123,6 +123,7 @@ let positionBuffer = null;
 let texCoordBuffer = null;
 let texture = null;
 let currentCanvas = null;
+let lastImage = null;
 
 function initGL(canvas) {
   if (currentCanvas === canvas && gl) return true;
@@ -136,6 +137,8 @@ function initGL(canvas) {
 
   if (!gl) return false;
   currentCanvas = canvas;
+  // Texture cache is per WebGL context; reset when switching canvases/contexts.
+  lastImage = null;
 
   // Create shaders
   const vertexShader = gl.createShader(gl.VERTEX_SHADER);
@@ -182,8 +185,6 @@ function initGL(canvas) {
 
   return true;
 }
-
-let lastImage = null;
 
 // Render edges directly from Image element - no getImageData() needed
 export function renderEdgesWebGL(canvas, image, threshold, contrast, panOffset, zoom, imageDimensions) {

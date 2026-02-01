@@ -21,6 +21,10 @@ import { useImageLoader } from './hooks/useImageLoader';
 import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
+import { calculateGridArea } from './utils/gridUtils';
+import { drawGridOverlay } from './utils/drawGridOverlay';
+import { renderEdgesWebGL } from './utils/webglEdgeRenderer';
+import { detectEdges } from './utils/edgeDetection';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
 import einsteinImageUrl from './assets/people/einstein.jpeg';
@@ -45,6 +49,7 @@ function App() {
   } = useImageLoader();
 
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  const [isPrinting, setIsPrinting] = useState(false);
 
   // iOS bridge for drawing controls
   const {
@@ -219,6 +224,277 @@ function App() {
     });
   }, []);
 
+  const handlePrint = useCallback(async () => {
+    if (!image || isPrinting) return;
+
+    const imageWidth = imageDimensions.width;
+    const imageHeight = imageDimensions.height;
+    if (!imageWidth || !imageHeight) return;
+
+    setIsPrinting(true);
+    let didEndPrinting = false;
+    const endPrinting = () => {
+      if (didEndPrinting) return;
+      didEndPrinting = true;
+      setIsPrinting(false);
+    };
+
+    try {
+      const maxPixels = 10_000_000; // keep memory bounded
+      const desiredScale = Math.min(2, window.devicePixelRatio || 1);
+      const maxScale = Math.sqrt(maxPixels / (imageWidth * imageHeight));
+      const scale = Math.max(0.25, Math.min(desiredScale, maxScale));
+
+      const outputWidth = Math.max(1, Math.round(imageWidth * scale));
+      const outputHeight = Math.max(1, Math.round(imageHeight * scale));
+
+      const compositeCanvas = document.createElement('canvas');
+      compositeCanvas.width = outputWidth;
+      compositeCanvas.height = outputHeight;
+      const ctx = compositeCanvas.getContext('2d', { alpha: false });
+      if (!ctx) {
+        endPrinting();
+        return;
+      }
+
+      // Base layer: full image fit-to-page (ignore current pan/zoom)
+      if (edgesEnabled) {
+        const edgeCanvas = document.createElement('canvas');
+        edgeCanvas.width = outputWidth;
+        edgeCanvas.height = outputHeight;
+        const didRender = renderEdgesWebGL(
+          edgeCanvas,
+          image,
+          edgeThreshold,
+          contrast,
+          { x: 0, y: 0 },
+          scale,
+          { width: imageWidth, height: imageHeight }
+        );
+        if (didRender) {
+          ctx.drawImage(edgeCanvas, 0, 0);
+        } else {
+          // WebGL can fail on some offscreen canvases/GPUs; fall back to CPU edge detection.
+          const srcCanvas = document.createElement('canvas');
+          srcCanvas.width = imageWidth;
+          srcCanvas.height = imageHeight;
+          const srcCtx = srcCanvas.getContext('2d');
+          if (!srcCtx) {
+            endPrinting();
+            return;
+          }
+
+          const filterParts = [];
+          if (contrast !== 1) filterParts.push(`contrast(${contrast})`);
+          if (grayscale) filterParts.push('grayscale(1)');
+          srcCtx.filter = filterParts.join(' ') || 'none';
+          srcCtx.drawImage(image, 0, 0);
+          srcCtx.filter = 'none';
+
+          const imageData = srcCtx.getImageData(0, 0, imageWidth, imageHeight);
+          const edgeImageData = detectEdges(imageData, edgeThreshold);
+
+          const edges2dCanvas = document.createElement('canvas');
+          edges2dCanvas.width = edgeImageData.width;
+          edges2dCanvas.height = edgeImageData.height;
+          const edges2dCtx = edges2dCanvas.getContext('2d');
+          if (!edges2dCtx) {
+            endPrinting();
+            return;
+          }
+          edges2dCtx.putImageData(edgeImageData, 0, 0);
+          ctx.drawImage(edges2dCanvas, 0, 0, outputWidth, outputHeight);
+        }
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, outputWidth, outputHeight);
+
+        const filterParts = [];
+        if (grayscale) filterParts.push('grayscale(1)');
+        if (contrast !== 1) filterParts.push(`contrast(${contrast})`);
+        ctx.filter = filterParts.join(' ') || 'none';
+        ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
+        ctx.filter = 'none';
+      }
+
+      // Overlay: full-image grid (ignore current pan/zoom)
+      if (gridEnabled) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        const gridArea = calculateGridArea(imageWidth, imageHeight, gridCellCount);
+        drawGridOverlay(ctx, gridArea, gridLevel, scale, gridLightMode, gridShowLabels);
+        ctx.restore();
+      }
+
+      const blob = await new Promise((resolve) => compositeCanvas.toBlob(resolve, 'image/png'));
+      if (!blob) {
+        // Likely a tainted canvas (cross-origin image without CORS). Fall back to printing the raw image URL.
+        const fallbackUrl = image?.src;
+        if (fallbackUrl) {
+          const iframe = document.createElement('iframe');
+          iframe.style.position = 'fixed';
+          iframe.style.right = '0';
+          iframe.style.bottom = '0';
+          iframe.style.width = '0';
+          iframe.style.height = '0';
+          iframe.style.border = '0';
+          iframe.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(iframe);
+
+          const doc = iframe.contentDocument || iframe.contentWindow?.document;
+          const win = iframe.contentWindow;
+          if (!doc || !win) {
+            iframe.remove();
+            endPrinting();
+            return;
+          }
+
+          const title = imageName || 'Sketch Helper';
+          const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+          doc.open();
+          doc.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${safeTitle}</title>
+    <style>
+      @page { margin: 0; }
+      html, body { height: 100%; margin: 0; }
+      img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    </style>
+  </head>
+  <body>
+    <img id="print-image" alt="${safeTitle}" />
+  </body>
+</html>`);
+          doc.close();
+          const imgEl = doc.getElementById('print-image');
+          if (!imgEl) {
+            iframe.remove();
+            endPrinting();
+            return;
+          }
+
+          const cleanup = () => {
+            iframe.remove();
+            endPrinting();
+          };
+          const cleanupTimeout = setTimeout(cleanup, 30_000);
+          win.addEventListener('afterprint', () => {
+            clearTimeout(cleanupTimeout);
+            cleanup();
+          }, { once: true });
+
+          imgEl.onload = () => {
+            win.focus();
+            win.print();
+          };
+          imgEl.onerror = () => {
+            clearTimeout(cleanupTimeout);
+            cleanup();
+          };
+          imgEl.src = fallbackUrl;
+          return;
+        }
+
+        endPrinting();
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      const win = iframe.contentWindow;
+      if (!doc || !win) {
+        URL.revokeObjectURL(objectUrl);
+        iframe.remove();
+        endPrinting();
+        return;
+      }
+
+      const title = imageName || 'Sketch Helper';
+      const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      doc.open();
+      doc.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${safeTitle}</title>
+    <style>
+      @page { margin: 0; }
+      html, body { height: 100%; margin: 0; }
+      img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    </style>
+  </head>
+  <body>
+    <img id="print-image" alt="${safeTitle}" />
+  </body>
+</html>`);
+      doc.close();
+
+      const imgEl = doc.getElementById('print-image');
+      if (!imgEl) {
+        URL.revokeObjectURL(objectUrl);
+        iframe.remove();
+        endPrinting();
+        return;
+      }
+
+      const cleanup = () => {
+        URL.revokeObjectURL(objectUrl);
+        iframe.remove();
+        endPrinting();
+      };
+      // Some browsers render print preview asynchronously and may re-fetch resources;
+      // keep the object URL alive until after printing (plus a fallback timeout).
+      const cleanupTimeout = setTimeout(cleanup, 30_000);
+      win.addEventListener('afterprint', () => {
+        clearTimeout(cleanupTimeout);
+        cleanup();
+      }, { once: true });
+
+      imgEl.onload = () => {
+        win.focus();
+        win.print();
+      };
+      imgEl.onerror = () => {
+        clearTimeout(cleanupTimeout);
+        cleanup();
+      };
+      imgEl.src = objectUrl;
+    } catch (err) {
+      endPrinting();
+      throw err;
+    }
+  }, [
+    contrast,
+    edgesEnabled,
+    edgeThreshold,
+    grayscale,
+    gridEnabled,
+    gridCellCount,
+    gridLevel,
+    gridLightMode,
+    gridShowLabels,
+    image,
+    imageDimensions.width,
+    imageDimensions.height,
+    imageName,
+    isPrinting,
+  ]);
+
   if (viewportWidth < MIN_WIDTH && viewportWidth > 0) {
     return (
       <MantineProvider defaultColorScheme="dark">
@@ -295,6 +571,10 @@ function App() {
 
               <Button variant="light" onClick={fitToView} disabled={!image}>
                 Fit to View
+              </Button>
+
+              <Button variant="light" onClick={handlePrint} disabled={!image || isPrinting} loading={isPrinting}>
+                Print
               </Button>
 
               <Tooltip label={panelCollapsed ? 'Show Controls' : 'Hide Controls'}>
