@@ -47,3 +47,20 @@ npm run build
 ```
 
 Output will be in the `dist/` folder.
+
+## Deploy to Shared Hosting (No npm on Server)
+
+This is a static Vite build. You only need `npm` on your computer (or CI) to build; your shared hosting just serves the generated files.
+
+1. Build locally:
+
+```bash
+npm ci
+npm run build
+```
+
+2. Upload the *contents* of `dist/` to your hosting web root (often `public_html/`) or to a subfolder (e.g. `public_html/sketch-helper/`).
+
+3. Visit your site URL. You should see `index.html` load and the app work with no Node/npm on the server.
+
+To publish updates: re-run `npm run build` and re-upload `dist/` (especially `dist/assets/`).
