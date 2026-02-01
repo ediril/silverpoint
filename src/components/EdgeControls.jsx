@@ -8,14 +8,20 @@ export function EdgeControls({
   enabled,
   onEnabledChange,
   threshold,
-  onThresholdChange
+  onThresholdChange,
+  lightness,
+  onLightnessChange
 }) {
   // Local state for smooth slider dragging
   const [localThreshold, setLocalThreshold] = useState(threshold);
+  const [localLightness, setLocalLightness] = useState(Math.round((lightness ?? 0) * 100));
 
   // Sync local state when prop changes (e.g., from parent)
   if (Math.abs(localThreshold - threshold) > 1 && !document.querySelector('.mantine-Slider-thumb:active')) {
     setLocalThreshold(threshold);
+  }
+  if (Math.abs(localLightness - Math.round((lightness ?? 0) * 100)) > 1) {
+    setLocalLightness(Math.round((lightness ?? 0) * 100));
   }
 
   return (
@@ -43,6 +49,26 @@ export function EdgeControls({
           marks={[
             { value: 0, label: 'High' },
             { value: 100, label: 'Low' }
+          ]}
+        />
+      </div>
+
+      <div>
+        <Text size="xs" c="dimmed" mb={4}>
+          Line Lightness: {localLightness}%
+        </Text>
+        <Slider
+          value={localLightness}
+          onChange={setLocalLightness}
+          onChangeEnd={(value) => onLightnessChange?.(value / 100)}
+          min={0}
+          max={100}
+          step={1}
+          disabled={!enabled}
+          marks={[
+            { value: 0, label: 'Black' },
+            { value: 70, label: 'Gray' },
+            { value: 100, label: 'White' }
           ]}
         />
       </div>

@@ -29,6 +29,7 @@ const fragmentShaderSource = `
   uniform vec2 u_textureSize;
   uniform float u_threshold;
   uniform float u_contrast;
+  uniform float u_edgeGray;
   varying vec2 v_texCoord;
 
   // Get grayscale value with Gaussian blur
@@ -104,8 +105,8 @@ const fragmentShaderSource = `
     // Crisp edges (less feathering => thinner strokes).
     float strength = keep;
 
-    // Opaque output: white background with black edges.
-    float gray = mix(1.0, 0.0, strength);
+    // Opaque output: white background with adjustable edge gray.
+    float gray = mix(1.0, u_edgeGray, strength);
     gl_FragColor = vec4(gray, gray, gray, 1.0);
   }
 `;
@@ -180,7 +181,7 @@ function initGL(canvas) {
 }
 
 // Render edges directly from Image element - no getImageData() needed
-export function renderEdgesWebGL(canvas, image, threshold, contrast, panOffset, zoom, imageDimensions) {
+export function renderEdgesWebGL(canvas, image, threshold, contrast, panOffset, zoom, imageDimensions, edgeLightness = 0) {
   if (!initGL(canvas)) return false;
 
   const { width, height } = canvas;
@@ -213,6 +214,7 @@ export function renderEdgesWebGL(canvas, image, threshold, contrast, panOffset, 
   gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), imageDimensions.width, imageDimensions.height);
   gl.uniform1f(gl.getUniformLocation(program, 'u_threshold'), threshold);
   gl.uniform1f(gl.getUniformLocation(program, 'u_contrast'), contrast);
+  gl.uniform1f(gl.getUniformLocation(program, 'u_edgeGray'), Math.max(0, Math.min(1, edgeLightness)));
 
   // Bind texture
   gl.activeTexture(gl.TEXTURE0);

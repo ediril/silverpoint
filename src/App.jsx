@@ -115,7 +115,9 @@ function App() {
     edgesEnabled,
     setEdgesEnabled,
     edgeThreshold,
-    setEdgeThreshold
+    setEdgeThreshold,
+    edgeLightness,
+    setEdgeLightness
   } = useImageProcessing();
 
   // Start each session with defaults (ignore previously-saved localStorage params)
@@ -130,6 +132,7 @@ function App() {
     setGrayscale(false);
     setEdgesEnabled(false);
     setEdgeThreshold(22);
+    setEdgeLightness(0);
 
     setDrawingEnabled(true);
     setDrawingTool('pencil');
@@ -147,6 +150,7 @@ function App() {
     setGrayscale,
     setEdgesEnabled,
     setEdgeThreshold,
+    setEdgeLightness,
     setDrawingEnabled,
     setDrawingTool,
     setStrokeWidth,
@@ -171,6 +175,7 @@ function App() {
       setGrayscale(false);
       setEdgesEnabled(false);
       setEdgeThreshold(22);
+      setEdgeLightness(0);
 
       setDrawingEnabled(true);
       setDrawingTool('pencil');
@@ -195,6 +200,7 @@ function App() {
     setGrayscale,
     setEdgesEnabled,
     setEdgeThreshold,
+    setEdgeLightness,
     setDrawingEnabled,
     setDrawingTool,
     setStrokeWidth,
@@ -269,7 +275,8 @@ function App() {
           contrast,
           { x: 0, y: 0 },
           scale,
-          { width: imageWidth, height: imageHeight }
+          { width: imageWidth, height: imageHeight },
+          edgeLightness
         );
         if (didRender) {
           ctx.drawImage(edgeCanvas, 0, 0);
@@ -292,7 +299,7 @@ function App() {
           srcCtx.filter = 'none';
 
           const imageData = srcCtx.getImageData(0, 0, imageWidth, imageHeight);
-          const edgeImageData = detectEdges(imageData, edgeThreshold);
+          const edgeImageData = detectEdges(imageData, edgeThreshold, edgeLightness);
 
           const edges2dCanvas = document.createElement('canvas');
           edges2dCanvas.width = edgeImageData.width;
@@ -363,9 +370,10 @@ function App() {
       @page { margin: 0; }
       :root { --print-pad: 12mm; }
       html, body { height: 100%; width: 100%; margin: 0; }
-      body { background: #fff; overflow: hidden; }
+      html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .frame { position: fixed; top: var(--print-pad); right: var(--print-pad); bottom: var(--print-pad); left: var(--print-pad); overflow: hidden; }
-      img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+      img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </style>
   </head>
   <body>
@@ -443,9 +451,10 @@ function App() {
       @page { margin: 0; }
       :root { --print-pad: 12mm; }
       html, body { height: 100%; width: 100%; margin: 0; }
-      body { background: #fff; overflow: hidden; }
+      html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .frame { position: fixed; top: var(--print-pad); right: var(--print-pad); bottom: var(--print-pad); left: var(--print-pad); overflow: hidden; }
-      img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+      img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </style>
   </head>
   <body>
@@ -494,6 +503,7 @@ function App() {
     contrast,
     edgesEnabled,
     edgeThreshold,
+    edgeLightness,
     grayscale,
     gridEnabled,
     gridCellCount,
@@ -618,6 +628,7 @@ function App() {
               image={image}
               edgesEnabled={edgesEnabled}
               edgeThreshold={edgeThreshold}
+              edgeLightness={edgeLightness}
               imageDimensions={imageDimensions}
               zoom={zoom}
               panOffset={panOffset}
@@ -640,8 +651,8 @@ function App() {
             />
           </Box>
 
-          <ControlPanel
-            collapsed={panelCollapsed}
+            <ControlPanel
+              collapsed={panelCollapsed}
             gridEnabled={gridEnabled}
             onGridEnabledChange={setGridEnabled}
             gridLevel={gridLevel}
@@ -652,14 +663,16 @@ function App() {
             onGridShowLabelsChange={setGridShowLabels}
             gridCellCount={gridCellCount}
             onGridCellCountChange={setGridCellCount}
-            edgesEnabled={edgesEnabled}
-            onEdgesEnabledChange={setEdgesEnabled}
-            edgeThreshold={edgeThreshold}
-            onEdgeThresholdChange={setEdgeThreshold}
-            contrast={contrast}
-            onContrastChange={setContrast}
-            grayscale={grayscale}
-            onGrayscaleChange={setGrayscale}
+              edgesEnabled={edgesEnabled}
+              onEdgesEnabledChange={setEdgesEnabled}
+              edgeThreshold={edgeThreshold}
+              onEdgeThresholdChange={setEdgeThreshold}
+              edgeLightness={edgeLightness}
+              onEdgeLightnessChange={setEdgeLightness}
+              contrast={contrast}
+              onContrastChange={setContrast}
+              grayscale={grayscale}
+              onGrayscaleChange={setGrayscale}
             // iOS drawing controls
             isIOSApp={isIOSApp}
             drawingEnabled={drawingEnabled}

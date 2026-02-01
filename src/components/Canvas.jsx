@@ -15,6 +15,7 @@ export function Canvas({
   image,
   edgesEnabled,
   edgeThreshold,
+  edgeLightness = 0,
   imageDimensions,
   zoom,
   panOffset,
@@ -94,8 +95,8 @@ export function Canvas({
       canvas.height = containerRect.height;
     }
 
-    renderEdgesWebGL(canvas, image, edgeThreshold, contrast, panOffset, zoom, imageDimensions);
-  }, [image, edgeThreshold, contrast, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEdges]);
+    renderEdgesWebGL(canvas, image, edgeThreshold, contrast, panOffset, zoom, imageDimensions, edgeLightness);
+  }, [image, edgeThreshold, contrast, imageDimensions, zoom, panOffset, edgeLightness, containerRect.width, containerRect.height, showEdges]);
 
   // Render grid layer (separate so it's not affected by image filters)
   useEffect(() => {

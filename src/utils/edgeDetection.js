@@ -103,7 +103,7 @@ function removeNoise(edges, w, h) {
 }
 
 // Apply threshold
-function applyThreshold(gradients, w, h, threshold) {
+function applyThreshold(gradients, w, h, threshold, edgeGray = 0) {
   const size = w * h * 4;
 
   if (!outputBuffer || outputBufferSize !== size) {
@@ -124,8 +124,9 @@ function applyThreshold(gradients, w, h, threshold) {
 
   // Output with crisp edges
   const out = outputBuffer;
+  const edgeGray8 = Math.round(255 * Math.max(0, Math.min(1, edgeGray)));
   for (let i = 0; i < cleaned.length; i++) {
-    const gray = cleaned[i] ? 0 : 255;
+    const gray = cleaned[i] ? edgeGray8 : 255;
     const idx = i * 4;
     out[idx] = gray;
     out[idx + 1] = gray;
@@ -137,7 +138,7 @@ function applyThreshold(gradients, w, h, threshold) {
 }
 
 // Main function - computes gradients only when image changes
-export function detectEdges(imageData, threshold) {
+export function detectEdges(imageData, threshold, edgeLightness = 0) {
   const imageId = imageData.width + 'x' + imageData.height;
 
   if (cachedImageDataId !== imageId) {
@@ -148,7 +149,7 @@ export function detectEdges(imageData, threshold) {
     cachedImageDataId = imageId;
   }
 
-  return applyThreshold(cachedGradients, cachedWidth, cachedHeight, threshold);
+  return applyThreshold(cachedGradients, cachedWidth, cachedHeight, threshold, edgeLightness);
 }
 
 export function clearEdgeCache() {

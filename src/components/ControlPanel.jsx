@@ -27,6 +27,8 @@ export function ControlPanel({
   onEdgesEnabledChange,
   edgeThreshold,
   onEdgeThresholdChange,
+  edgeLightness,
+  onEdgeLightnessChange,
 
   // Contrast/Image controls
   contrast,
@@ -87,6 +89,8 @@ export function ControlPanel({
             onEnabledChange={onEdgesEnabledChange}
             threshold={edgeThreshold}
             onThresholdChange={onEdgeThresholdChange}
+            lightness={edgeLightness}
+            onLightnessChange={onEdgeLightnessChange}
           />
 
           <Divider />
