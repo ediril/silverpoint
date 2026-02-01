@@ -89,12 +89,12 @@ const fragmentShaderSource = `
     // Threshold and blur radius both scale with the slider
     // Higher threshold = more blur = focus on major features only
     float t = u_threshold / 100.0;
-    float blurRadius = pow(t, 1.15) * 3.0; // 0 to ~3px blur radius
-    float levels = mix(32.0, 10.0, t);     // more detail at high sensitivity
+    float blurRadius = pow(t, 1.15) * 1.5; // thinner lines: less blur
+    float levels = mix(40.0, 12.0, t);     // slightly more quantization detail
 
     // Hysteresis thresholds: keep connected weak edges near strong edges
-    float low = mix(0.06, 0.18, t);
-    float high = low + mix(0.10, 0.22, t);
+    float low = mix(0.08, 0.22, t);
+    float high = low + mix(0.08, 0.18, t);
 
     float mag = getSobel(v_texCoord, blurRadius, levels);
     float strong = step(high, mag);
@@ -108,8 +108,8 @@ const fragmentShaderSource = `
 
     float keep = max(strong, weak * strongNeighbor);
 
-    // Edge strength in [0..1] (slightly feathered so it doesn't look harsh/pixelly).
-    float strength = keep * smoothstep(low, high, mag);
+    // Crisp edges (less feathering => thinner strokes).
+    float strength = keep;
 
     // Opaque output: white background with black edges.
     float gray = mix(1.0, 0.0, strength);

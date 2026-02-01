@@ -102,27 +102,6 @@ function removeNoise(edges, w, h) {
   return cleaned;
 }
 
-// Light blur for smoothing edges - center-weighted
-function blurEdges(edges, w, h) {
-  const blurred = new Float32Array(edges.length);
-
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x;
-
-      // Center-weighted: 60% center, 40% neighbors
-      const neighbors =
-        edges[i - w - 1] + edges[i - w] + edges[i - w + 1] +
-        edges[i - 1] + edges[i + 1] +
-        edges[i + w - 1] + edges[i + w] + edges[i + w + 1];
-
-      blurred[i] = edges[i] * 0.6 + (neighbors / 8) * 0.4;
-    }
-  }
-
-  return blurred;
-}
-
 // Apply threshold
 function applyThreshold(gradients, w, h, threshold) {
   const size = w * h * 4;
@@ -143,13 +122,10 @@ function applyThreshold(gradients, w, h, threshold) {
   // Second pass: remove isolated pixels
   const cleaned = removeNoise(edges, w, h);
 
-  // Third pass: light blur for smoothing
-  const blurred = blurEdges(cleaned, w, h);
-
-  // Output with soft edges
+  // Output with crisp edges
   const out = outputBuffer;
-  for (let i = 0; i < blurred.length; i++) {
-    const gray = Math.round(255 * (1 - blurred[i]));
+  for (let i = 0; i < cleaned.length; i++) {
+    const gray = cleaned[i] ? 0 : 255;
     const idx = i * 4;
     out[idx] = gray;
     out[idx + 1] = gray;
