@@ -32,6 +32,7 @@ function App() {
 
   const {
     image,
+    imageName,
     imageDimensions,
     isLoading,
     error,
@@ -164,7 +165,21 @@ function App() {
       >
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between">
-            <Title order={3}>Sketch Helper</Title>
+            <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+              <Title order={3}>Sketch Helper</Title>
+              {imageName && (
+                <Tooltip label={imageName}>
+                  <Text
+                    size="sm"
+                    c="dimmed"
+                    truncate
+                    style={{ maxWidth: 320 }}
+                  >
+                    {imageName}
+                  </Text>
+                </Tooltip>
+              )}
+            </Group>
 
             <Group>
               <FileButton onChange={loadImage} accept="image/jpeg,image/png,image/webp">
