@@ -89,8 +89,13 @@ function App() {
   });
   const [gridCellCount, setGridCellCount] = useLocalStorage({
     key: 'sketch-helper-grid-cell-count',
-    defaultValue: 3
+    defaultValue: 2
   });
+  useEffect(() => {
+    if (typeof gridCellCount !== 'number') return;
+    if (gridCellCount < 2) setGridCellCount(2);
+    if (gridCellCount > 4) setGridCellCount(4);
+  }, [gridCellCount, setGridCellCount]);
 
   const {
     contrast,
@@ -103,13 +108,90 @@ function App() {
     setEdgeThreshold
   } = useImageProcessing();
 
+  // Start each session with defaults (ignore previously-saved localStorage params)
+  useEffect(() => {
+    setGridEnabled(true);
+    setGridLevel(0);
+    setGridLightMode(false);
+    setGridShowLabels(true);
+    setGridCellCount(2);
+
+    setContrast(1.0);
+    setGrayscale(false);
+    setEdgesEnabled(false);
+    setEdgeThreshold(20);
+
+    setDrawingEnabled(true);
+    setDrawingTool('pencil');
+    setStrokeWidth(3);
+    setStrokeOpacity(1);
+    setStrokeColor('#000000');
+    clearDrawing();
+  }, [
+    setGridEnabled,
+    setGridLevel,
+    setGridLightMode,
+    setGridShowLabels,
+    setGridCellCount,
+    setContrast,
+    setGrayscale,
+    setEdgesEnabled,
+    setEdgeThreshold,
+    setDrawingEnabled,
+    setDrawingTool,
+    setStrokeWidth,
+    setStrokeOpacity,
+    setStrokeColor,
+    clearDrawing
+  ]);
+
   const prevImageRef = useRef(null);
   useEffect(() => {
     if (image && image !== prevImageRef.current && canvasSize.width > 0) {
       prevImageRef.current = image;
+
+      // Reset parameters to defaults for each newly loaded image
+      setGridEnabled(true);
+      setGridLevel(0);
+      setGridLightMode(false);
+      setGridShowLabels(true);
+      setGridCellCount(2);
+
+      setContrast(1.0);
+      setGrayscale(false);
+      setEdgesEnabled(false);
+      setEdgeThreshold(20);
+
+      setDrawingEnabled(true);
+      setDrawingTool('pencil');
+      setStrokeWidth(3);
+      setStrokeOpacity(1);
+      setStrokeColor('#000000');
+      clearDrawing();
+
       fitToView();
     }
-  }, [image, canvasSize.width, canvasSize.height, fitToView]);
+  }, [
+    image,
+    canvasSize.width,
+    canvasSize.height,
+    fitToView,
+    setGridEnabled,
+    setGridLevel,
+    setGridLightMode,
+    setGridShowLabels,
+    setGridCellCount,
+    setContrast,
+    setGrayscale,
+    setEdgesEnabled,
+    setEdgeThreshold,
+    setDrawingEnabled,
+    setDrawingTool,
+    setStrokeWidth,
+    setStrokeOpacity,
+    setStrokeColor,
+    clearDrawing
+  ]);
 
   const handleDrop = useCallback((e) => {
     e.preventDefault();

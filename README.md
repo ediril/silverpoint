@@ -36,7 +36,7 @@ This exposes the server on your local network. Connect your mobile device to the
 
 ## Grid Labels
 
-- Level 0: A1 through D4 (4x4 grid)
+- Level 0: A0 through D3 (4x4 grid)
 - Level 1: Subdivides into a-d (e.g., B3-c)
 - Level 2: Further subdivides into 1-4 (e.g., B3-c-2)
 

@@ -65,7 +65,7 @@ sketch-helper/
 | 2     | 16×16 | 1px         |
 
 **Grid labels:**
-- Level 0: Columns A-D, Rows 1-4 → cell label "B3"
+- Level 0: Columns A-D, Rows 0-3 → cell label "B2"
 - Level 1: Subdivides each Level 0 cell into 2×2, subcells labeled a-d (reading order: top-left, top-right, bottom-left, bottom-right) → "B3-c"
 - Level 2: Subdivides each Level 1 cell into 2×2, subcells labeled 1-4 (same order) → "B3-c-2"
 
@@ -211,7 +211,7 @@ npm run dev
 ## Acceptance Criteria
 
 1. User can upload an image and see it displayed on canvas
-2. Grid overlay appears with correct 4×4 Level 0 labels (A1-D4)
+2. Grid overlay appears with correct 4×4 Level 0 labels (A0-D3)
 3. User can switch detail levels and see subdivided grid with hierarchical labels
 4. User can pan (drag) and zoom (scroll) the canvas
 5. Edge detection toggle works with adjustable threshold and thickness

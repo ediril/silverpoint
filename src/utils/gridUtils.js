@@ -3,20 +3,22 @@
  * Supports rectangular images with square cells
  */
 
-// Column labels: A-Z, then AA-AZ, etc.
+// Column labels: A-Z (skipping I and O), then AA-AZ, etc.
 function getColumnLabel(index) {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O (too easy to confuse with 1/0)
+  const base = alphabet.length;
   let label = '';
   let i = index;
   do {
-    label = String.fromCharCode(65 + (i % 26)) + label;
-    i = Math.floor(i / 26) - 1;
+    label = alphabet[i % base] + label;
+    i = Math.floor(i / base) - 1;
   } while (i >= 0);
   return label;
 }
 
-// Row labels: 1, 2, 3, etc.
+// Row labels: 0, 1, 2, etc.
 function getRowLabel(index) {
-  return String(index + 1);
+  return String(index);
 }
 
 // Line weights for each level
@@ -30,7 +32,7 @@ const LINE_WEIGHTS = {
  * Calculate the grid area covering the full image
  * Returns cell size and counts for columns/rows
  */
-export function calculateGridArea(imageWidth, imageHeight, baseCellCount = 4) {
+export function calculateGridArea(imageWidth, imageHeight, baseCellCount = 2) {
   const minDimension = Math.min(imageWidth, imageHeight);
   const cellSize = minDimension / baseCellCount;
 

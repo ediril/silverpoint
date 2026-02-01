@@ -33,7 +33,10 @@ function drawGrid(ctx, gridArea, gridLevel, zoom, lightMode, showLabels) {
     const labels = generateCellLabels(gridArea, gridLevel);
     const subsPerCell = getSubdivisionsPerCell(gridLevel);
     const subCellSize = gridArea.cellSize / subsPerCell;
-    const fontSize = Math.max(8, Math.min(subCellSize * 0.2, 16)) / zoom;
+    const fontScaleByLevel = [0.24, 0.23, 0.26][gridLevel] ?? 0.24;
+    const minFontByLevel = [11, 10, 12][gridLevel] ?? 10;
+    const maxFontByLevel = [18, 16, 18][gridLevel] ?? 16;
+    const fontSize = Math.max(minFontByLevel, Math.min(subCellSize * fontScaleByLevel, maxFontByLevel)) / zoom;
 
     labels.forEach(({ x, y, label }) => {
       const padding = 4 / zoom;
@@ -79,7 +82,7 @@ export function Canvas({
   gridLevel,
   gridLightMode,
   gridShowLabels,
-  gridCellCount = 3,
+  gridCellCount = 2,
   onSizeChange,
   contrast = 1,
   grayscale = false
