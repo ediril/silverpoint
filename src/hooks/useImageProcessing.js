@@ -6,7 +6,7 @@ export function useImageProcessing() {
   const [contrast, setContrast] = useState(1.0);
   const [grayscale, setGrayscale] = useState(false);
   const [edgesEnabled, setEdgesEnabled] = useState(false);
-  const [edgeThreshold, setEdgeThreshold] = useState(20);
+  const [edgeThreshold, setEdgeThreshold] = useState(22);
 
   return {
     contrast,

@@ -258,7 +258,8 @@ export function Canvas({
           width: '100%',
           height: '100%',
           cursor: 'grab',
-          visibility: 'hidden'
+          visibility: 'hidden',
+          pointerEvents: 'none'
         }}
       />
       {/* Grid layer (on top, not affected by filters) */}

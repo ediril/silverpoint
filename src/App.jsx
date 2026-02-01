@@ -119,7 +119,7 @@ function App() {
     setContrast(1.0);
     setGrayscale(false);
     setEdgesEnabled(false);
-    setEdgeThreshold(20);
+    setEdgeThreshold(22);
 
     setDrawingEnabled(true);
     setDrawingTool('pencil');
@@ -160,7 +160,7 @@ function App() {
       setContrast(1.0);
       setGrayscale(false);
       setEdgesEnabled(false);
-      setEdgeThreshold(20);
+      setEdgeThreshold(22);
 
       setDrawingEnabled(true);
       setDrawingTool('pencil');

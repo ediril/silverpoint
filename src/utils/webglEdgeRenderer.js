@@ -33,13 +33,14 @@ const fragmentShaderSource = `
 
   // Get grayscale value with Gaussian blur
   // Blur radius scales with threshold to smooth out fine details at higher thresholds
-  float getBlurredGray(vec2 pos, float blurRadius) {
+  float getBlurredGray(vec2 pos, float blurRadius, float levels) {
     vec2 onePixel = 1.0 / u_textureSize;
 
     if (blurRadius < 0.5) {
       // No blur for low threshold
       float g = dot(texture2D(u_image, pos).rgb, vec3(0.299, 0.587, 0.114));
-      return floor(g * 8.0) / 8.0;
+      g = clamp(0.5 + (g - 0.5) * max(0.25, u_contrast), 0.0, 1.0);
+      return floor(g * levels) / levels;
     }
 
     // 5x5 Gaussian kernel weights (sigma ~1.0)
@@ -50,6 +51,7 @@ const fragmentShaderSource = `
       for (float dx = -2.0; dx <= 2.0; dx += 1.0) {
         vec2 offset = vec2(dx, dy) * blurRadius;
         float g = dot(texture2D(u_image, pos + onePixel * offset).rgb, vec3(0.299, 0.587, 0.114));
+        g = clamp(0.5 + (g - 0.5) * max(0.25, u_contrast), 0.0, 1.0);
         // Gaussian weight approximation
         float d = length(vec2(dx, dy));
         float w = exp(-d * d / 2.0);
@@ -59,22 +61,22 @@ const fragmentShaderSource = `
     }
 
     float gray = sum / weight;
-    return floor(gray * 8.0) / 8.0;
+    return floor(gray * levels) / levels;
   }
 
-  float getSobel(vec2 center, float blurRadius) {
+  float getSobel(vec2 center, float blurRadius, float levels) {
     vec2 onePixel = 1.0 / u_textureSize;
 
     // Keep Sobel at 1-pixel sampling for thin lines
     // The blur handles smoothing, Sobel detects edges in the blurred image
-    float tl = getBlurredGray(center + onePixel * vec2(-1, -1), blurRadius);
-    float t  = getBlurredGray(center + onePixel * vec2( 0, -1), blurRadius);
-    float tr = getBlurredGray(center + onePixel * vec2( 1, -1), blurRadius);
-    float l  = getBlurredGray(center + onePixel * vec2(-1,  0), blurRadius);
-    float r  = getBlurredGray(center + onePixel * vec2( 1,  0), blurRadius);
-    float bl = getBlurredGray(center + onePixel * vec2(-1,  1), blurRadius);
-    float b  = getBlurredGray(center + onePixel * vec2( 0,  1), blurRadius);
-    float br = getBlurredGray(center + onePixel * vec2( 1,  1), blurRadius);
+    float tl = getBlurredGray(center + onePixel * vec2(-1, -1), blurRadius, levels);
+    float t  = getBlurredGray(center + onePixel * vec2( 0, -1), blurRadius, levels);
+    float tr = getBlurredGray(center + onePixel * vec2( 1, -1), blurRadius, levels);
+    float l  = getBlurredGray(center + onePixel * vec2(-1,  0), blurRadius, levels);
+    float r  = getBlurredGray(center + onePixel * vec2( 1,  0), blurRadius, levels);
+    float bl = getBlurredGray(center + onePixel * vec2(-1,  1), blurRadius, levels);
+    float b  = getBlurredGray(center + onePixel * vec2( 0,  1), blurRadius, levels);
+    float br = getBlurredGray(center + onePixel * vec2( 1,  1), blurRadius, levels);
 
     float gx = -tl + tr - 2.0*l + 2.0*r - bl + br;
     float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
@@ -87,35 +89,31 @@ const fragmentShaderSource = `
     // Threshold and blur radius both scale with the slider
     // Higher threshold = more blur = focus on major features only
     float t = u_threshold / 100.0;
-    float thresh = 0.3 + t * 0.9;
-    float blurRadius = t * 4.0;  // 0 to 4 pixel blur radius
+    float blurRadius = pow(t, 1.15) * 3.0; // 0 to ~3px blur radius
+    float levels = mix(32.0, 10.0, t);     // more detail at high sensitivity
 
-    float mag = getSobel(v_texCoord, blurRadius);
+    // Hysteresis thresholds: keep connected weak edges near strong edges
+    float low = mix(0.06, 0.18, t);
+    float high = low + mix(0.10, 0.22, t);
 
-    if (mag <= thresh) {
-      gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
-      return;
-    }
+    float mag = getSobel(v_texCoord, blurRadius, levels);
+    float strong = step(high, mag);
+    float weak = step(low, mag);
 
-    // Count edge neighbors for noise removal
-    int neighbors = 0;
-    if (getSobel(v_texCoord + onePixel * vec2(-1, -1), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 0, -1), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 1, -1), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2(-1,  0), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 1,  0), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2(-1,  1), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 0,  1), blurRadius) > thresh) neighbors++;
-    if (getSobel(v_texCoord + onePixel * vec2( 1,  1), blurRadius) > thresh) neighbors++;
+    float strongNeighbor = 0.0;
+    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2(-1.0,  0.0), blurRadius, levels)));
+    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2( 1.0,  0.0), blurRadius, levels)));
+    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2( 0.0, -1.0), blurRadius, levels)));
+    strongNeighbor = max(strongNeighbor, step(high, getSobel(v_texCoord + onePixel * vec2( 0.0,  1.0), blurRadius, levels)));
 
-    float edge = neighbors >= 2 ? 0.0 : 1.0;
+    float keep = max(strong, weak * strongNeighbor);
 
-    // Apply contrast
-    if (u_contrast != 1.0) {
-      edge = 0.5 + (edge - 0.5) * u_contrast;
-    }
+    // Edge strength in [0..1] (slightly feathered so it doesn't look harsh/pixelly).
+    float strength = keep * smoothstep(low, high, mag);
 
-    gl_FragColor = vec4(edge, edge, edge, 1.0);
+    // Opaque output: white background with black edges.
+    float gray = mix(1.0, 0.0, strength);
+    gl_FragColor = vec4(gray, gray, gray, 1.0);
   }
 `;
 
@@ -131,7 +129,9 @@ function initGL(canvas) {
 
   gl = canvas.getContext('webgl', {
     preserveDrawingBuffer: true,
-    antialias: false
+    antialias: false,
+    alpha: true,
+    premultipliedAlpha: true
   });
 
   if (!gl) return false;
@@ -192,8 +192,8 @@ export function renderEdgesWebGL(canvas, image, threshold, contrast, panOffset, 
   const { width, height } = canvas;
   gl.viewport(0, 0, width, height);
 
-  // Clear to dark background
-  gl.clearColor(0.1, 0.1, 0.1, 1.0);
+  // Clear to white background (edge-only view)
+  gl.clearColor(1.0, 1.0, 1.0, 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
   if (!image) return true;
