@@ -89,7 +89,7 @@ function App() {
   });
   const [gridCellCount, setGridCellCount] = useLocalStorage({
     key: 'sketch-helper-grid-cell-count',
-    defaultValue: 4
+    defaultValue: 3
   });
 
   const {

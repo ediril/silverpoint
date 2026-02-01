@@ -79,7 +79,7 @@ export function Canvas({
   gridLevel,
   gridLightMode,
   gridShowLabels,
-  gridCellCount = 4,
+  gridCellCount = 3,
   onSizeChange,
   contrast = 1,
   grayscale = false
