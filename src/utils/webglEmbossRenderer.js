@@ -61,19 +61,20 @@ const fragmentShaderSource = `
     // Combine: take the strongest emboss signal
     float emboss = max(max(abs(e1), abs(e2)), max(abs(e3), abs(e4)));
 
-    // Apply strength - scale for finer control (0.5 to 2.0 range)
-    float scaledStrength = 0.5 + (u_strength / 100.0) * 1.5;
+    // Apply strength - wider range (0.2 to 10.0)
+    float scaledStrength = 0.2 + (u_strength / 100.0) * 9.8;
     emboss = emboss * scaledStrength;
 
-    // Emboss color controls how dark the emboss lines can get
-    // u_embossColor: 0 = full black (0.0), 1 = light gray (0.7)
-    float minGray = mix(0.0, 0.7, u_embossColor);
+    // Line lightness: 0 = full black lines, 1 = very light gray lines
+    // Scale emboss intensity based on lightness setting
+    float lineIntensity = mix(1.0, 0.15, u_embossColor);
+    emboss = emboss * lineIntensity;
 
     // Apply emboss to white background (subtract to create dark lines)
     float result = 1.0 - emboss;
 
-    // Clamp: darks limited by embossColor, lights limited by 1.0
-    result = clamp(result, minGray, 1.0);
+    // Clamp to valid range
+    result = clamp(result, 0.0, 1.0);
 
     gl_FragColor = vec4(result, result, result, 1.0);
   }
@@ -151,7 +152,7 @@ function initGL(canvas) {
  * Render emboss effect directly to canvas
  * @param {HTMLCanvasElement} canvas - Target canvas
  * @param {HTMLImageElement} image - Source image
- * @param {number} strength - Emboss strength (0-100, maps to 0.5-2.0)
+ * @param {number} strength - Emboss strength (0-100, maps to 0.2-10.0)
  * @param {Object} panOffset - {x, y} pan offset
  * @param {number} zoom - Zoom level
  * @param {Object} imageDimensions - {width, height}

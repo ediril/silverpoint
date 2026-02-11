@@ -46,10 +46,6 @@ export function EmbossControls({
           max={100}
           step={1}
           disabled={!enabled}
-          marks={[
-            { value: 0, label: 'Subtle' },
-            { value: 100, label: 'Strong' }
-          ]}
         />
       </div>
 
@@ -65,11 +61,6 @@ export function EmbossControls({
           max={100}
           step={1}
           disabled={!enabled}
-          marks={[
-            { value: 0, label: 'Black' },
-            { value: 70, label: 'Gray' },
-            { value: 100, label: 'Light' }
-          ]}
         />
       </div>
     </Stack>
