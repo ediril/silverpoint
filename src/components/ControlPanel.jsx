@@ -1,6 +1,5 @@
 import { Paper, Stack, Divider, ScrollArea } from '@mantine/core';
 import { GridControls } from './GridControls';
-import { EdgeControls } from './EdgeControls';
 import { EmbossControls } from './EmbossControls';
 import { ContrastControls } from './ContrastControls';
 import { DrawingControls } from './DrawingControls';
@@ -22,14 +21,6 @@ export function ControlPanel({
   onGridShowLabelsChange,
   gridCellCount,
   onGridCellCountChange,
-
-  // Edge controls
-  edgesEnabled,
-  onEdgesEnabledChange,
-  edgeThreshold,
-  onEdgeThresholdChange,
-  edgeLightness,
-  onEdgeLightnessChange,
 
   // Emboss controls
   embossEnabled,
@@ -89,17 +80,6 @@ export function ControlPanel({
             onShowLabelsChange={onGridShowLabelsChange}
             cellCount={gridCellCount}
             onCellCountChange={onGridCellCountChange}
-          />
-
-          <Divider />
-
-          <EdgeControls
-            enabled={edgesEnabled}
-            onEnabledChange={onEdgesEnabledChange}
-            threshold={edgeThreshold}
-            onThresholdChange={onEdgeThresholdChange}
-            lightness={edgeLightness}
-            onLightnessChange={onEdgeLightnessChange}
           />
 
           <Divider />

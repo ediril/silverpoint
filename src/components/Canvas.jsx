@@ -3,20 +3,16 @@ import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { calculateGridArea } from '../utils/gridUtils';
 import { drawGridOverlay } from '../utils/drawGridOverlay';
-import { renderEdgesWebGL } from '../utils/webglEdgeRenderer';
 import { renderEmbossWebGL } from '../utils/webglEmbossRenderer';
 
 /**
  * Canvas with GPU-accelerated rendering:
  * - CSS filters for contrast/grayscale (instant, hardware accelerated)
- * - WebGL for edge detection (renders directly to GPU, no CPU readback)
+ * - WebGL for emboss effect (renders directly to GPU, no CPU readback)
  */
 
 export function Canvas({
   image,
-  edgesEnabled,
-  edgeThreshold,
-  edgeLightness = 0,
   embossEnabled,
   embossStrength = 50,
   embossColor = 0,
@@ -41,11 +37,9 @@ export function Canvas({
   grayscale = false
 }) {
   const imageCanvasRef = useRef(null);
-  const edgeCanvasRef = useRef(null);
   const embossCanvasRef = useRef(null);
   const gridCanvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const showEdges = edgesEnabled && image && !embossEnabled;
   const showEmboss = embossEnabled && image;
 
   // Build CSS filter string for GPU-accelerated contrast/grayscale
@@ -57,15 +51,12 @@ export function Canvas({
   // Instant visibility toggle via direct DOM manipulation
   useEffect(() => {
     if (imageCanvasRef.current) {
-      imageCanvasRef.current.style.visibility = (showEdges || showEmboss) ? 'hidden' : 'visible';
-    }
-    if (edgeCanvasRef.current) {
-      edgeCanvasRef.current.style.visibility = showEdges ? 'visible' : 'hidden';
+      imageCanvasRef.current.style.visibility = showEmboss ? 'hidden' : 'visible';
     }
     if (embossCanvasRef.current) {
       embossCanvasRef.current.style.visibility = showEmboss ? 'visible' : 'hidden';
     }
-  }, [showEdges, showEmboss]);
+  }, [showEmboss]);
 
   // Render image layer (just draws image, CSS handles contrast/grayscale)
   useEffect(() => {
@@ -92,20 +83,6 @@ export function Canvas({
 
     ctx.restore();
   }, [image, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height]);
-
-  // Render edge layer using WebGL (GPU-accelerated, no CPU readback)
-  useEffect(() => {
-    const canvas = edgeCanvasRef.current;
-    if (!canvas || !containerRect.width || !containerRect.height) return;
-    if (!showEdges) return;
-
-    if (canvas.width !== containerRect.width || canvas.height !== containerRect.height) {
-      canvas.width = containerRect.width;
-      canvas.height = containerRect.height;
-    }
-
-    renderEdgesWebGL(canvas, image, edgeThreshold, contrast, panOffset, zoom, imageDimensions, edgeLightness);
-  }, [image, edgeThreshold, contrast, imageDimensions, zoom, panOffset, edgeLightness, containerRect.width, containerRect.height, showEdges]);
 
   // Render emboss layer using WebGL
   useEffect(() => {
@@ -218,20 +195,6 @@ export function Canvas({
           height: '100%',
           cursor: 'grab',
           filter: cssFilter
-        }}
-      />
-      {/* Edge layer - WebGL rendered with contrast applied in shader */}
-      <canvas
-        ref={edgeCanvasRef}
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          cursor: 'grab',
-          visibility: 'hidden',
-          pointerEvents: 'none'
         }}
       />
       {/* Emboss layer - WebGL rendered emboss effect */}

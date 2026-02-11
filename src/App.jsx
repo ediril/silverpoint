@@ -23,9 +23,7 @@ import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
 import { calculateGridArea } from './utils/gridUtils';
 import { drawGridOverlay } from './utils/drawGridOverlay';
-import { renderEdgesWebGL } from './utils/webglEdgeRenderer';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
-import { detectEdges } from './utils/edgeDetection';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
 import einsteinImageUrl from './assets/people/einstein.jpeg';
@@ -113,12 +111,6 @@ function App() {
     setContrast,
     grayscale,
     setGrayscale,
-    edgesEnabled,
-    setEdgesEnabled,
-    edgeThreshold,
-    setEdgeThreshold,
-    edgeLightness,
-    setEdgeLightness,
     embossEnabled,
     setEmbossEnabled,
     embossStrength,
@@ -137,9 +129,6 @@ function App() {
 
     setContrast(1.0);
     setGrayscale(false);
-    setEdgesEnabled(false);
-    setEdgeThreshold(22);
-    setEdgeLightness(0);
 
     setEmbossEnabled(false);
     setEmbossStrength(50);
@@ -159,9 +148,6 @@ function App() {
     setGridCellCount,
     setContrast,
     setGrayscale,
-    setEdgesEnabled,
-    setEdgeThreshold,
-    setEdgeLightness,
     setEmbossEnabled,
     setEmbossStrength,
     setEmbossColor,
@@ -187,10 +173,6 @@ function App() {
 
       setContrast(1.0);
       setGrayscale(false);
-      setEdgesEnabled(false);
-      setEdgeThreshold(22);
-      setEdgeLightness(0);
-
       setEmbossEnabled(false);
       setEmbossStrength(50);
       setEmbossColor(0);
@@ -216,9 +198,6 @@ function App() {
     setGridCellCount,
     setContrast,
     setGrayscale,
-    setEdgesEnabled,
-    setEdgeThreshold,
-    setEdgeLightness,
     setEmbossEnabled,
     setEmbossStrength,
     setEmbossColor,
@@ -305,54 +284,6 @@ function App() {
           // Fallback: just draw white background if WebGL fails
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, outputWidth, outputHeight);
-        }
-      } else if (edgesEnabled) {
-        const edgeCanvas = document.createElement('canvas');
-        edgeCanvas.width = outputWidth;
-        edgeCanvas.height = outputHeight;
-        const didRender = renderEdgesWebGL(
-          edgeCanvas,
-          image,
-          edgeThreshold,
-          contrast,
-          { x: 0, y: 0 },
-          scale,
-          { width: imageWidth, height: imageHeight },
-          edgeLightness
-        );
-        if (didRender) {
-          ctx.drawImage(edgeCanvas, 0, 0);
-        } else {
-          // WebGL can fail on some offscreen canvases/GPUs; fall back to CPU edge detection.
-          const srcCanvas = document.createElement('canvas');
-          srcCanvas.width = imageWidth;
-          srcCanvas.height = imageHeight;
-          const srcCtx = srcCanvas.getContext('2d');
-          if (!srcCtx) {
-            endPrinting();
-            return;
-          }
-
-          const filterParts = [];
-          if (contrast !== 1) filterParts.push(`contrast(${contrast})`);
-          if (grayscale) filterParts.push('grayscale(1)');
-          srcCtx.filter = filterParts.join(' ') || 'none';
-          srcCtx.drawImage(image, 0, 0);
-          srcCtx.filter = 'none';
-
-          const imageData = srcCtx.getImageData(0, 0, imageWidth, imageHeight);
-          const edgeImageData = detectEdges(imageData, edgeThreshold, edgeLightness);
-
-          const edges2dCanvas = document.createElement('canvas');
-          edges2dCanvas.width = edgeImageData.width;
-          edges2dCanvas.height = edgeImageData.height;
-          const edges2dCtx = edges2dCanvas.getContext('2d');
-          if (!edges2dCtx) {
-            endPrinting();
-            return;
-          }
-          edges2dCtx.putImageData(edgeImageData, 0, 0);
-          ctx.drawImage(edges2dCanvas, 0, 0, outputWidth, outputHeight);
         }
       } else {
         ctx.fillStyle = '#ffffff';
@@ -543,9 +474,6 @@ function App() {
     }
   }, [
     contrast,
-    edgesEnabled,
-    edgeThreshold,
-    edgeLightness,
     embossEnabled,
     embossStrength,
     embossColor,
@@ -671,9 +599,6 @@ function App() {
 
             <Canvas
               image={image}
-              edgesEnabled={edgesEnabled}
-              edgeThreshold={edgeThreshold}
-              edgeLightness={edgeLightness}
               embossEnabled={embossEnabled}
               embossStrength={embossStrength}
               embossColor={embossColor}
@@ -711,12 +636,6 @@ function App() {
             onGridShowLabelsChange={setGridShowLabels}
             gridCellCount={gridCellCount}
             onGridCellCountChange={setGridCellCount}
-              edgesEnabled={edgesEnabled}
-              onEdgesEnabledChange={setEdgesEnabled}
-              edgeThreshold={edgeThreshold}
-              onEdgeThresholdChange={setEdgeThreshold}
-              edgeLightness={edgeLightness}
-              onEdgeLightnessChange={setEdgeLightness}
               embossEnabled={embossEnabled}
               onEmbossEnabledChange={setEmbossEnabled}
               embossStrength={embossStrength}
