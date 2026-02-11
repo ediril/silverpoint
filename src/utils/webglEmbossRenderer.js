@@ -80,8 +80,8 @@ const fragmentShaderSource = `
     float scaledStrength = 0.2 + (u_strength / 100.0) * 9.8;
     emboss = emboss * scaledStrength;
 
-    // Line lightness: 0 = full black lines, 1 = very light gray lines
-    float lineIntensity = mix(1.0, 0.15, u_embossColor);
+    // Line lightness: 0 = full black lines, 1 = near white lines
+    float lineIntensity = mix(1.0, 0.03, u_embossColor);
     emboss = emboss * lineIntensity;
 
     // Apply emboss to white background (subtract to create dark lines)
