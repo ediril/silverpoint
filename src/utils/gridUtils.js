@@ -155,7 +155,7 @@ export function generateGridLines(gridArea, level) {
 }
 
 /**
- * Generate cell labels data for rendering
+ * Generate cell labels data for rendering (legacy, not used)
  */
 export function generateCellLabels(gridArea, level) {
   const { left, top, cellSize, cols, rows } = gridArea;
@@ -180,6 +180,49 @@ export function generateCellLabels(gridArea, level) {
         cellSize: subCellSize
       });
     }
+  }
+
+  return labels;
+}
+
+/**
+ * Generate line labels data for rendering
+ * Returns labels for horizontal lines (numbers on left) and vertical lines (letters on top)
+ */
+export function generateLineLabels(gridArea, level) {
+  const { left, top, cellSize, cols, rows } = gridArea;
+  const subsPerCell = getSubdivisionsPerCell(level);
+  const subCellSize = cellSize / subsPerCell;
+
+  const totalCols = cols * subsPerCell;
+  const totalRows = rows * subsPerCell;
+
+  const labels = [];
+
+  // Horizontal line labels (numbers on the left side)
+  for (let i = 0; i <= totalRows; i++) {
+    const y = top + i * subCellSize;
+    const lineLevel = getLineLevel(i, subsPerCell, level);
+    labels.push({
+      x: left,
+      y: y,
+      label: String(i),
+      type: 'horizontal',
+      lineLevel
+    });
+  }
+
+  // Vertical line labels (letters on the top)
+  for (let i = 0; i <= totalCols; i++) {
+    const x = left + i * subCellSize;
+    const lineLevel = getLineLevel(i, subsPerCell, level);
+    labels.push({
+      x: x,
+      y: top,
+      label: getColumnLabel(i),
+      type: 'vertical',
+      lineLevel
+    });
   }
 
   return labels;
