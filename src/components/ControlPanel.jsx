@@ -36,8 +36,6 @@ export function ControlPanel({
   onEmbossEnabledChange,
   embossStrength,
   onEmbossStrengthChange,
-  embossBackground,
-  onEmbossBackgroundChange,
   embossColor,
   onEmbossColorChange,
 
@@ -111,8 +109,6 @@ export function ControlPanel({
             onEnabledChange={onEmbossEnabledChange}
             strength={embossStrength}
             onStrengthChange={onEmbossStrengthChange}
-            background={embossBackground}
-            onBackgroundChange={onEmbossBackgroundChange}
             color={embossColor}
             onColorChange={onEmbossColorChange}
           />

@@ -123,8 +123,6 @@ function App() {
     setEmbossEnabled,
     embossStrength,
     setEmbossStrength,
-    embossBackground,
-    setEmbossBackground,
     embossColor,
     setEmbossColor
   } = useImageProcessing();
@@ -145,7 +143,6 @@ function App() {
 
     setEmbossEnabled(false);
     setEmbossStrength(50);
-    setEmbossBackground(1);
     setEmbossColor(0);
 
     setDrawingEnabled(true);
@@ -167,7 +164,6 @@ function App() {
     setEdgeLightness,
     setEmbossEnabled,
     setEmbossStrength,
-    setEmbossBackground,
     setEmbossColor,
     setDrawingEnabled,
     setDrawingTool,
@@ -197,7 +193,6 @@ function App() {
 
       setEmbossEnabled(false);
       setEmbossStrength(50);
-      setEmbossBackground(1);
       setEmbossColor(0);
 
       setDrawingEnabled(true);
@@ -226,7 +221,6 @@ function App() {
     setEdgeLightness,
     setEmbossEnabled,
     setEmbossStrength,
-    setEmbossBackground,
     setEmbossColor,
     setDrawingEnabled,
     setDrawingTool,
@@ -303,7 +297,6 @@ function App() {
           { x: 0, y: 0 },
           scale,
           { width: imageWidth, height: imageHeight },
-          embossBackground,
           embossColor
         );
         if (didRender) {
@@ -555,7 +548,6 @@ function App() {
     edgeLightness,
     embossEnabled,
     embossStrength,
-    embossBackground,
     embossColor,
     grayscale,
     gridEnabled,
@@ -684,7 +676,6 @@ function App() {
               edgeLightness={edgeLightness}
               embossEnabled={embossEnabled}
               embossStrength={embossStrength}
-              embossBackground={embossBackground}
               embossColor={embossColor}
               imageDimensions={imageDimensions}
               zoom={zoom}
@@ -730,8 +721,6 @@ function App() {
               onEmbossEnabledChange={setEmbossEnabled}
               embossStrength={embossStrength}
               onEmbossStrengthChange={setEmbossStrength}
-              embossBackground={embossBackground}
-              onEmbossBackgroundChange={setEmbossBackground}
               embossColor={embossColor}
               onEmbossColorChange={setEmbossColor}
               contrast={contrast}

@@ -19,7 +19,6 @@ export function Canvas({
   edgeLightness = 0,
   embossEnabled,
   embossStrength = 50,
-  embossBackground = 1,
   embossColor = 0,
   imageDimensions,
   zoom,
@@ -119,8 +118,8 @@ export function Canvas({
       canvas.height = containerRect.height;
     }
 
-    renderEmbossWebGL(canvas, image, embossStrength, panOffset, zoom, imageDimensions, embossBackground, embossColor);
-  }, [image, embossStrength, embossBackground, embossColor, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEmboss]);
+    renderEmbossWebGL(canvas, image, embossStrength, panOffset, zoom, imageDimensions, embossColor);
+  }, [image, embossStrength, embossColor, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEmboss]);
 
   // Render grid layer (separate so it's not affected by image filters)
   useEffect(() => {

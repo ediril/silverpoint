@@ -12,7 +12,6 @@ export function useImageProcessing() {
   // Emboss mode state
   const [embossEnabled, setEmbossEnabled] = useState(false);
   const [embossStrength, setEmbossStrength] = useState(50); // 0-100
-  const [embossBackground, setEmbossBackground] = useState(1); // 0=gray, 1=white
   const [embossColor, setEmbossColor] = useState(0); // 0=black, 1=light gray
 
   return {
@@ -31,8 +30,6 @@ export function useImageProcessing() {
     setEmbossEnabled,
     embossStrength,
     setEmbossStrength,
-    embossBackground,
-    setEmbossBackground,
     embossColor,
     setEmbossColor
   };

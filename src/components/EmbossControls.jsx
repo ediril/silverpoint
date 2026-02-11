@@ -9,22 +9,16 @@ export function EmbossControls({
   onEnabledChange,
   strength,
   onStrengthChange,
-  background,
-  onBackgroundChange,
   color,
   onColorChange
 }) {
   // Local state for smooth slider dragging
   const [localStrength, setLocalStrength] = useState(strength);
-  const [localBackground, setLocalBackground] = useState(Math.round((background ?? 1) * 100));
   const [localColor, setLocalColor] = useState(Math.round((color ?? 0) * 100));
 
   // Sync local state when prop changes
   if (Math.abs(localStrength - strength) > 1 && !document.querySelector('.mantine-Slider-thumb:active')) {
     setLocalStrength(strength);
-  }
-  if (Math.abs(localBackground - Math.round((background ?? 1) * 100)) > 1) {
-    setLocalBackground(Math.round((background ?? 1) * 100));
   }
   if (Math.abs(localColor - Math.round((color ?? 0) * 100)) > 1) {
     setLocalColor(Math.round((color ?? 0) * 100));
@@ -55,25 +49,6 @@ export function EmbossControls({
           marks={[
             { value: 0, label: 'Subtle' },
             { value: 100, label: 'Strong' }
-          ]}
-        />
-      </div>
-
-      <div>
-        <Text size="xs" c="dimmed" mb={4}>
-          Background: {localBackground}%
-        </Text>
-        <Slider
-          value={localBackground}
-          onChange={setLocalBackground}
-          onChangeEnd={(value) => onBackgroundChange?.(value / 100)}
-          min={0}
-          max={100}
-          step={1}
-          disabled={!enabled}
-          marks={[
-            { value: 0, label: 'Gray' },
-            { value: 100, label: 'White' }
           ]}
         />
       </div>

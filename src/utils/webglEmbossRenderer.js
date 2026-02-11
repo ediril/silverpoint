@@ -29,7 +29,6 @@ const fragmentShaderSource = `
   uniform sampler2D u_image;
   uniform vec2 u_textureSize;
   uniform float u_strength;
-  uniform float u_backgroundColor;
   uniform float u_embossColor;
   varying vec2 v_texCoord;
 
@@ -41,40 +40,37 @@ const fragmentShaderSource = `
   void main() {
     vec2 onePixel = 1.0 / u_textureSize;
 
-    // Sample 3x3 neighborhood for Sobel operator
-    float tl = getGray(v_texCoord + onePixel * vec2(-1, -1));
-    float t  = getGray(v_texCoord + onePixel * vec2( 0, -1));
-    float tr = getGray(v_texCoord + onePixel * vec2( 1, -1));
+    // Sample 3x3 neighborhood for gradient calculation
+    // Using simple gradient (like Krita) rather than full Sobel for finer results
     float l  = getGray(v_texCoord + onePixel * vec2(-1,  0));
     float r  = getGray(v_texCoord + onePixel * vec2( 1,  0));
-    float bl = getGray(v_texCoord + onePixel * vec2(-1,  1));
+    float t  = getGray(v_texCoord + onePixel * vec2( 0, -1));
     float b  = getGray(v_texCoord + onePixel * vec2( 0,  1));
-    float br = getGray(v_texCoord + onePixel * vec2( 1,  1));
 
-    // Sobel gradients
-    float gx = -tl + tr - 2.0*l + 2.0*r - bl + br;
-    float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
+    // Simple gradient (finer than Sobel)
+    float gx = r - l;
+    float gy = b - t;
 
-    // Emboss in all directions: combine gradients for omnidirectional effect
-    // This creates highlights where gradients point toward light, shadows where away
-    // Using a 45-degree light direction (1, 1) normalized, combined with magnitude
-    float lightX = 0.707;
-    float lightY = 0.707;
-    float emboss = (gx * lightX + gy * lightY) * u_strength;
+    // Emboss in all directions using multiple light angles
+    // Average contributions from 4 directions for omnidirectional effect
+    float e1 = gx * 0.707 + gy * 0.707;   // 45 degrees
+    float e2 = gx * 0.707 - gy * 0.707;   // 135 degrees
+    float e3 = -gx * 0.707 + gy * 0.707;  // 225 degrees
+    float e4 = -gx * 0.707 - gy * 0.707;  // 315 degrees
 
-    // Also add gradient magnitude for areas perpendicular to light
-    float mag = sqrt(gx*gx + gy*gy);
-    emboss = emboss + mag * u_strength * 0.3;
+    // Combine: take the strongest emboss signal
+    float emboss = max(max(abs(e1), abs(e2)), max(abs(e3), abs(e4)));
 
-    // Background color (u_backgroundColor: 0 = gray 0.5, 1 = white)
-    float bgGray = mix(0.5, 1.0, u_backgroundColor);
+    // Apply strength - scale for finer control (0.5 to 2.0 range)
+    float scaledStrength = 0.5 + (u_strength / 100.0) * 1.5;
+    emboss = emboss * scaledStrength;
 
     // Emboss color controls how dark the emboss lines can get
     // u_embossColor: 0 = full black (0.0), 1 = light gray (0.7)
     float minGray = mix(0.0, 0.7, u_embossColor);
 
-    // Apply emboss to background
-    float result = bgGray + emboss;
+    // Apply emboss to white background (subtract to create dark lines)
+    float result = 1.0 - emboss;
 
     // Clamp: darks limited by embossColor, lights limited by 1.0
     result = clamp(result, minGray, 1.0);
@@ -155,22 +151,20 @@ function initGL(canvas) {
  * Render emboss effect directly to canvas
  * @param {HTMLCanvasElement} canvas - Target canvas
  * @param {HTMLImageElement} image - Source image
- * @param {number} strength - Emboss strength (0-100, maps to 0.5-3.0)
+ * @param {number} strength - Emboss strength (0-100, maps to 0.5-2.0)
  * @param {Object} panOffset - {x, y} pan offset
  * @param {number} zoom - Zoom level
  * @param {Object} imageDimensions - {width, height}
- * @param {number} backgroundColor - Background brightness (0=gray, 1=white)
  * @param {number} embossColor - Emboss line lightness (0=black, 1=light gray)
  */
-export function renderEmbossWebGL(canvas, image, strength, panOffset, zoom, imageDimensions, backgroundColor = 1, embossColor = 0) {
+export function renderEmbossWebGL(canvas, image, strength, panOffset, zoom, imageDimensions, embossColor = 0) {
   if (!initGL(canvas)) return false;
 
   const { width, height } = canvas;
   gl.viewport(0, 0, width, height);
 
-  // Clear to background color
-  const bgGray = 0.5 + backgroundColor * 0.5;
-  gl.clearColor(bgGray, bgGray, bgGray, 1.0);
+  // Clear to white background
+  gl.clearColor(1.0, 1.0, 1.0, 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
   if (!image) return true;
@@ -188,17 +182,13 @@ export function renderEmbossWebGL(canvas, image, strength, panOffset, zoom, imag
     lastImage = image;
   }
 
-  // Map strength from 0-100 to 0.5-3.0
-  const mappedStrength = 0.5 + (strength / 100) * 2.5;
-
   // Set uniforms
   gl.uniform2f(gl.getUniformLocation(program, 'u_resolution'), width, height);
   gl.uniform2f(gl.getUniformLocation(program, 'u_translation'), panOffset.x, panOffset.y);
   gl.uniform1f(gl.getUniformLocation(program, 'u_scale'), zoom);
   gl.uniform2f(gl.getUniformLocation(program, 'u_imageSize'), imageDimensions.width, imageDimensions.height);
   gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), imageDimensions.width, imageDimensions.height);
-  gl.uniform1f(gl.getUniformLocation(program, 'u_strength'), mappedStrength);
-  gl.uniform1f(gl.getUniformLocation(program, 'u_backgroundColor'), Math.max(0, Math.min(1, backgroundColor)));
+  gl.uniform1f(gl.getUniformLocation(program, 'u_strength'), strength);
   gl.uniform1f(gl.getUniformLocation(program, 'u_embossColor'), Math.max(0, Math.min(1, embossColor)));
 
   // Bind texture
