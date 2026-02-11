@@ -24,6 +24,7 @@ import { useIOSBridge } from './hooks/useIOSBridge';
 import { calculateGridArea } from './utils/gridUtils';
 import { drawGridOverlay } from './utils/drawGridOverlay';
 import { renderEdgesWebGL } from './utils/webglEdgeRenderer';
+import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
 import { detectEdges } from './utils/edgeDetection';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
@@ -117,7 +118,15 @@ function App() {
     edgeThreshold,
     setEdgeThreshold,
     edgeLightness,
-    setEdgeLightness
+    setEdgeLightness,
+    embossEnabled,
+    setEmbossEnabled,
+    embossStrength,
+    setEmbossStrength,
+    embossBackground,
+    setEmbossBackground,
+    embossColor,
+    setEmbossColor
   } = useImageProcessing();
 
   // Start each session with defaults (ignore previously-saved localStorage params)
@@ -133,6 +142,11 @@ function App() {
     setEdgesEnabled(false);
     setEdgeThreshold(22);
     setEdgeLightness(0);
+
+    setEmbossEnabled(false);
+    setEmbossStrength(50);
+    setEmbossBackground(1);
+    setEmbossColor(0);
 
     setDrawingEnabled(true);
     setDrawingTool('pencil');
@@ -151,6 +165,10 @@ function App() {
     setEdgesEnabled,
     setEdgeThreshold,
     setEdgeLightness,
+    setEmbossEnabled,
+    setEmbossStrength,
+    setEmbossBackground,
+    setEmbossColor,
     setDrawingEnabled,
     setDrawingTool,
     setStrokeWidth,
@@ -177,6 +195,11 @@ function App() {
       setEdgeThreshold(22);
       setEdgeLightness(0);
 
+      setEmbossEnabled(false);
+      setEmbossStrength(50);
+      setEmbossBackground(1);
+      setEmbossColor(0);
+
       setDrawingEnabled(true);
       setDrawingTool('pencil');
       setStrokeWidth(3);
@@ -201,6 +224,10 @@ function App() {
     setEdgesEnabled,
     setEdgeThreshold,
     setEdgeLightness,
+    setEmbossEnabled,
+    setEmbossStrength,
+    setEmbossBackground,
+    setEmbossColor,
     setDrawingEnabled,
     setDrawingTool,
     setStrokeWidth,
@@ -264,7 +291,29 @@ function App() {
       }
 
       // Base layer: full image fit-to-page (ignore current pan/zoom)
-      if (edgesEnabled) {
+      if (embossEnabled) {
+        // Render emboss effect
+        const embossCanvas = document.createElement('canvas');
+        embossCanvas.width = outputWidth;
+        embossCanvas.height = outputHeight;
+        const didRender = renderEmbossWebGL(
+          embossCanvas,
+          image,
+          embossStrength,
+          { x: 0, y: 0 },
+          scale,
+          { width: imageWidth, height: imageHeight },
+          embossBackground,
+          embossColor
+        );
+        if (didRender) {
+          ctx.drawImage(embossCanvas, 0, 0);
+        } else {
+          // Fallback: just draw white background if WebGL fails
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, outputWidth, outputHeight);
+        }
+      } else if (edgesEnabled) {
         const edgeCanvas = document.createElement('canvas');
         edgeCanvas.width = outputWidth;
         edgeCanvas.height = outputHeight;
@@ -504,6 +553,10 @@ function App() {
     edgesEnabled,
     edgeThreshold,
     edgeLightness,
+    embossEnabled,
+    embossStrength,
+    embossBackground,
+    embossColor,
     grayscale,
     gridEnabled,
     gridCellCount,
@@ -629,6 +682,10 @@ function App() {
               edgesEnabled={edgesEnabled}
               edgeThreshold={edgeThreshold}
               edgeLightness={edgeLightness}
+              embossEnabled={embossEnabled}
+              embossStrength={embossStrength}
+              embossBackground={embossBackground}
+              embossColor={embossColor}
               imageDimensions={imageDimensions}
               zoom={zoom}
               panOffset={panOffset}
@@ -669,6 +726,14 @@ function App() {
               onEdgeThresholdChange={setEdgeThreshold}
               edgeLightness={edgeLightness}
               onEdgeLightnessChange={setEdgeLightness}
+              embossEnabled={embossEnabled}
+              onEmbossEnabledChange={setEmbossEnabled}
+              embossStrength={embossStrength}
+              onEmbossStrengthChange={setEmbossStrength}
+              embossBackground={embossBackground}
+              onEmbossBackgroundChange={setEmbossBackground}
+              embossColor={embossColor}
+              onEmbossColorChange={setEmbossColor}
               contrast={contrast}
               onContrastChange={setContrast}
               grayscale={grayscale}
