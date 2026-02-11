@@ -30,6 +30,7 @@ const fragmentShaderSource = `
   uniform vec2 u_textureSize;
   uniform float u_strength;
   uniform float u_embossColor;
+  uniform float u_useSobel;
   varying vec2 v_texCoord;
 
   float getGray(vec2 pos) {
@@ -40,19 +41,33 @@ const fragmentShaderSource = `
   void main() {
     vec2 onePixel = 1.0 / u_textureSize;
 
-    // Sample 3x3 neighborhood for gradient calculation
-    // Using simple gradient (like Krita) rather than full Sobel for finer results
-    float l  = getGray(v_texCoord + onePixel * vec2(-1,  0));
-    float r  = getGray(v_texCoord + onePixel * vec2( 1,  0));
-    float t  = getGray(v_texCoord + onePixel * vec2( 0, -1));
-    float b  = getGray(v_texCoord + onePixel * vec2( 0,  1));
+    float gx, gy;
 
-    // Simple gradient (finer than Sobel)
-    float gx = r - l;
-    float gy = b - t;
+    if (u_useSobel > 0.5) {
+      // Sobel operator - stronger edge detection
+      float tl = getGray(v_texCoord + onePixel * vec2(-1, -1));
+      float t  = getGray(v_texCoord + onePixel * vec2( 0, -1));
+      float tr = getGray(v_texCoord + onePixel * vec2( 1, -1));
+      float l  = getGray(v_texCoord + onePixel * vec2(-1,  0));
+      float r  = getGray(v_texCoord + onePixel * vec2( 1,  0));
+      float bl = getGray(v_texCoord + onePixel * vec2(-1,  1));
+      float b  = getGray(v_texCoord + onePixel * vec2( 0,  1));
+      float br = getGray(v_texCoord + onePixel * vec2( 1,  1));
+
+      gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
+      gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
+    } else {
+      // Simple gradient (finer, like Krita)
+      float l  = getGray(v_texCoord + onePixel * vec2(-1,  0));
+      float r  = getGray(v_texCoord + onePixel * vec2( 1,  0));
+      float t  = getGray(v_texCoord + onePixel * vec2( 0, -1));
+      float b  = getGray(v_texCoord + onePixel * vec2( 0,  1));
+
+      gx = r - l;
+      gy = b - t;
+    }
 
     // Emboss in all directions using multiple light angles
-    // Average contributions from 4 directions for omnidirectional effect
     float e1 = gx * 0.707 + gy * 0.707;   // 45 degrees
     float e2 = gx * 0.707 - gy * 0.707;   // 135 degrees
     float e3 = -gx * 0.707 + gy * 0.707;  // 225 degrees
@@ -66,7 +81,6 @@ const fragmentShaderSource = `
     emboss = emboss * scaledStrength;
 
     // Line lightness: 0 = full black lines, 1 = very light gray lines
-    // Scale emboss intensity based on lightness setting
     float lineIntensity = mix(1.0, 0.15, u_embossColor);
     emboss = emboss * lineIntensity;
 
@@ -157,8 +171,9 @@ function initGL(canvas) {
  * @param {number} zoom - Zoom level
  * @param {Object} imageDimensions - {width, height}
  * @param {number} embossColor - Emboss line lightness (0=black, 1=light gray)
+ * @param {boolean} useSobel - Use Sobel operator instead of simple gradient
  */
-export function renderEmbossWebGL(canvas, image, strength, panOffset, zoom, imageDimensions, embossColor = 0) {
+export function renderEmbossWebGL(canvas, image, strength, panOffset, zoom, imageDimensions, embossColor = 0, useSobel = false) {
   if (!initGL(canvas)) return false;
 
   const { width, height } = canvas;
@@ -191,6 +206,7 @@ export function renderEmbossWebGL(canvas, image, strength, panOffset, zoom, imag
   gl.uniform2f(gl.getUniformLocation(program, 'u_textureSize'), imageDimensions.width, imageDimensions.height);
   gl.uniform1f(gl.getUniformLocation(program, 'u_strength'), strength);
   gl.uniform1f(gl.getUniformLocation(program, 'u_embossColor'), Math.max(0, Math.min(1, embossColor)));
+  gl.uniform1f(gl.getUniformLocation(program, 'u_useSobel'), useSobel ? 1.0 : 0.0);
 
   // Bind texture
   gl.activeTexture(gl.TEXTURE0);

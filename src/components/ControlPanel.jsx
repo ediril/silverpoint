@@ -29,6 +29,8 @@ export function ControlPanel({
   onEmbossStrengthChange,
   embossColor,
   onEmbossColorChange,
+  embossSobel,
+  onEmbossSobelChange,
 
   // Contrast/Image controls
   contrast,
@@ -91,6 +93,8 @@ export function ControlPanel({
             onStrengthChange={onEmbossStrengthChange}
             color={embossColor}
             onColorChange={onEmbossColorChange}
+            useSobel={embossSobel}
+            onUseSobelChange={onEmbossSobelChange}
           />
 
           <Divider />

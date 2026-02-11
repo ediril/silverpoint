@@ -10,7 +10,9 @@ export function EmbossControls({
   strength,
   onStrengthChange,
   color,
-  onColorChange
+  onColorChange,
+  useSobel,
+  onUseSobelChange
 }) {
   // Local state for smooth slider dragging
   const [localStrength, setLocalStrength] = useState(strength);
@@ -63,6 +65,13 @@ export function EmbossControls({
           disabled={!enabled}
         />
       </div>
+
+      <Switch
+        label="Sobel (bolder lines)"
+        checked={useSobel}
+        onChange={(e) => onUseSobelChange?.(e.currentTarget.checked)}
+        disabled={!enabled}
+      />
     </Stack>
   );
 }

@@ -116,7 +116,9 @@ function App() {
     embossStrength,
     setEmbossStrength,
     embossColor,
-    setEmbossColor
+    setEmbossColor,
+    embossSobel,
+    setEmbossSobel
   } = useImageProcessing();
 
   // Start each session with defaults (ignore previously-saved localStorage params)
@@ -133,6 +135,7 @@ function App() {
     setEmbossEnabled(false);
     setEmbossStrength(50);
     setEmbossColor(0);
+    setEmbossSobel(false);
 
     setDrawingEnabled(true);
     setDrawingTool('pencil');
@@ -151,6 +154,7 @@ function App() {
     setEmbossEnabled,
     setEmbossStrength,
     setEmbossColor,
+    setEmbossSobel,
     setDrawingEnabled,
     setDrawingTool,
     setStrokeWidth,
@@ -176,6 +180,7 @@ function App() {
       setEmbossEnabled(false);
       setEmbossStrength(50);
       setEmbossColor(0);
+      setEmbossSobel(false);
 
       setDrawingEnabled(true);
       setDrawingTool('pencil');
@@ -201,6 +206,7 @@ function App() {
     setEmbossEnabled,
     setEmbossStrength,
     setEmbossColor,
+    setEmbossSobel,
     setDrawingEnabled,
     setDrawingTool,
     setStrokeWidth,
@@ -276,7 +282,8 @@ function App() {
           { x: 0, y: 0 },
           scale,
           { width: imageWidth, height: imageHeight },
-          embossColor
+          embossColor,
+          embossSobel
         );
         if (didRender) {
           ctx.drawImage(embossCanvas, 0, 0);
@@ -477,6 +484,7 @@ function App() {
     embossEnabled,
     embossStrength,
     embossColor,
+    embossSobel,
     grayscale,
     gridEnabled,
     gridCellCount,
@@ -602,6 +610,7 @@ function App() {
               embossEnabled={embossEnabled}
               embossStrength={embossStrength}
               embossColor={embossColor}
+              embossSobel={embossSobel}
               imageDimensions={imageDimensions}
               zoom={zoom}
               panOffset={panOffset}
@@ -642,6 +651,8 @@ function App() {
               onEmbossStrengthChange={setEmbossStrength}
               embossColor={embossColor}
               onEmbossColorChange={setEmbossColor}
+              embossSobel={embossSobel}
+              onEmbossSobelChange={setEmbossSobel}
               contrast={contrast}
               onContrastChange={setContrast}
               grayscale={grayscale}
