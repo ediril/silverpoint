@@ -123,7 +123,7 @@ function App() {
 
   // Start each session with defaults (ignore previously-saved localStorage params)
   useEffect(() => {
-    setGridEnabled(true);
+    setGridEnabled(false);
     setGridLevel(0);
     setGridLightMode(false);
     setGridShowLabels(true);
@@ -169,7 +169,7 @@ function App() {
       prevImageRef.current = image;
 
       // Reset parameters to defaults for each newly loaded image
-      setGridEnabled(true);
+      setGridEnabled(false);
       setGridLevel(0);
       setGridLightMode(false);
       setGridShowLabels(true);
