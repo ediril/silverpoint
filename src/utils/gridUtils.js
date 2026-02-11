@@ -37,8 +37,11 @@ export function calculateGridArea(imageWidth, imageHeight, baseCellCount = 2) {
   const cellSize = minDimension / baseCellCount;
 
   // Calculate how many cells fit in each dimension
-  const cols = Math.ceil(imageWidth / cellSize);
-  const rows = Math.ceil(imageHeight / cellSize);
+  // Only add extra column/row if overhang is more than 10% of a cell
+  const rawCols = imageWidth / cellSize;
+  const rawRows = imageHeight / cellSize;
+  const cols = Math.floor(rawCols) + (rawCols % 1 > 0.1 ? 1 : 0);
+  const rows = Math.floor(rawRows) + (rawRows % 1 > 0.1 ? 1 : 0);
 
   // Actual grid size (may extend slightly beyond image)
   const gridWidth = cols * cellSize;
