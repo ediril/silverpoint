@@ -135,7 +135,7 @@ function App() {
     setEmbossEnabled(false);
     setEmbossStrength(50);
     setEmbossColor(0);
-    setEmbossSobel(false);
+    setEmbossSobel(true);
 
     setDrawingEnabled(true);
     setDrawingTool('pencil');
@@ -180,7 +180,7 @@ function App() {
       setEmbossEnabled(false);
       setEmbossStrength(50);
       setEmbossColor(0);
-      setEmbossSobel(false);
+      setEmbossSobel(true);
 
       setDrawingEnabled(true);
       setDrawingTool('pencil');
