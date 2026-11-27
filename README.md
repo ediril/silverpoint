@@ -1,6 +1,6 @@
 # Sketch Helper
 
-A web app that helps artists sketch images onto paper by overlaying a labeled grid and providing image processing aids.
+A web app that helps artists draw portraits from a reference photo: fit a Loomis head construction to the face, then print the construction lines to draw over.
 
 ## Getting Started
 
@@ -28,17 +28,14 @@ This exposes the server on your local network. Connect your mobile device to the
 
 1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file
 2. **Navigate** - Scroll to zoom, drag to pan, click "Fit to View" to reset
-3. **Use the grid** - Toggle visibility, adjust opacity, and switch detail levels (4x4, 8x8, 16x16)
-4. **Apply image aids**:
-   - **Edges** - Sobel edge detection to see outlines
-   - **Values** - Simplify tones into fewer steps
-   - **Contrast** - Enhance or reduce contrast
-
-## Grid Labels
-
-- Level 0: A0 through D3 (4x4 grid)
-- Level 1: Subdivides into a-d (e.g., B3-c)
-- Level 2: Further subdivides into 1-4 (e.g., B3-c-2)
+3. **Loomis head** - Turn on *Show Construction* and fit it to the face with the handles:
+   - drag inside the ball to move it, the blue square to resize, the white knob to tilt
+   - red diamond between the brows to turn/nod the head
+   - orange handle to the base of the nose, yellow handle to the chin
+   - the panel shows how each third differs from the ideal; ghost lines mark the ideal positions
+   - *Steps* builds the construction up: Ball → Planes → Thirds → Features
+4. **Image aids** - Emboss (relief/edge view), contrast and grayscale
+5. **Print** - Prints the construction in light gray on blank paper, over a faint photo, or over the full photo
 
 ## Build for Production
 

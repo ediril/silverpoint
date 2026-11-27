@@ -1,8 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
-import { calculateGridArea } from '../utils/gridUtils';
-import { drawGridOverlay } from '../utils/drawGridOverlay';
 import { renderEmbossWebGL } from '../utils/webglEmbossRenderer';
 import { LoomisOverlay } from './LoomisOverlay';
 
@@ -29,11 +27,6 @@ export function Canvas({
   onTouchStart,
   onTouchMove,
   onTouchEnd,
-  gridEnabled,
-  gridLevel,
-  gridLightMode,
-  gridShowLabels,
-  gridCellCount = 2,
   onSizeChange,
   contrast = 1,
   grayscale = false,
@@ -41,7 +34,6 @@ export function Canvas({
 }) {
   const imageCanvasRef = useRef(null);
   const embossCanvasRef = useRef(null);
-  const gridCanvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
   const showEmboss = embossEnabled && image;
 
@@ -100,33 +92,6 @@ export function Canvas({
 
     renderEmbossWebGL(canvas, image, embossStrength, panOffset, zoom, imageDimensions, embossColor, embossSobel);
   }, [image, embossStrength, embossColor, embossSobel, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height, showEmboss]);
-
-  // Render grid layer (separate so it's not affected by image filters)
-  useEffect(() => {
-    const canvas = gridCanvasRef.current;
-    if (!canvas || !containerRect.width || !containerRect.height) return;
-    if (!image || !imageDimensions.width) return;
-
-    const ctx = canvas.getContext('2d');
-
-    if (canvas.width !== containerRect.width || canvas.height !== containerRect.height) {
-      canvas.width = containerRect.width;
-      canvas.height = containerRect.height;
-    }
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (gridEnabled) {
-      ctx.save();
-      ctx.translate(panOffset.x, panOffset.y);
-      ctx.scale(zoom, zoom);
-
-      const gridArea = calculateGridArea(imageDimensions.width, imageDimensions.height, gridCellCount);
-      drawGridOverlay(ctx, gridArea, gridLevel, zoom, gridLightMode, gridShowLabels);
-
-      ctx.restore();
-    }
-  }, [image, imageDimensions, zoom, panOffset, gridEnabled, gridLevel, gridLightMode, gridShowLabels, gridCellCount, containerRect.width, containerRect.height]);
 
   // Handle wheel event
   useEffect(() => {
@@ -211,19 +176,6 @@ export function Canvas({
           height: '100%',
           cursor: 'grab',
           visibility: 'hidden',
-          pointerEvents: 'none'
-        }}
-      />
-      {/* Grid layer (on top, not affected by filters) */}
-      <canvas
-        ref={gridCanvasRef}
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          cursor: 'grab',
           pointerEvents: 'none'
         }}
       />

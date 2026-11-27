@@ -21,8 +21,6 @@ import { useImageLoader } from './hooks/useImageLoader';
 import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
-import { calculateGridArea } from './utils/gridUtils';
-import { drawGridOverlay } from './utils/drawGridOverlay';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
 import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS } from './utils/loomis';
 
@@ -81,32 +79,6 @@ function App() {
     handleTouchEnd
   } = usePanZoom(imageDimensions, canvasSize);
 
-  const [gridEnabled, setGridEnabled] = useLocalStorage({
-    key: 'sketch-helper-grid-enabled',
-    defaultValue: true
-  });
-  const [gridLevel, setGridLevel] = useLocalStorage({
-    key: 'sketch-helper-grid-level',
-    defaultValue: 0
-  });
-  const [gridLightMode, setGridLightMode] = useLocalStorage({
-    key: 'sketch-helper-grid-light-mode',
-    defaultValue: false
-  });
-  const [gridShowLabels, setGridShowLabels] = useLocalStorage({
-    key: 'sketch-helper-grid-show-labels',
-    defaultValue: true
-  });
-  const [gridCellCount, setGridCellCount] = useLocalStorage({
-    key: 'sketch-helper-grid-cell-count',
-    defaultValue: 2
-  });
-  useEffect(() => {
-    if (typeof gridCellCount !== 'number') return;
-    if (gridCellCount < 2) setGridCellCount(2);
-    if (gridCellCount > 4) setGridCellCount(4);
-  }, [gridCellCount, setGridCellCount]);
-
   const {
     contrast,
     setContrast,
@@ -157,12 +129,6 @@ function App() {
 
   // Start each session with defaults (ignore previously-saved localStorage params)
   useEffect(() => {
-    setGridEnabled(false);
-    setGridLevel(0);
-    setGridLightMode(false);
-    setGridShowLabels(true);
-    setGridCellCount(2);
-
     setContrast(1.0);
     setGrayscale(false);
 
@@ -178,11 +144,6 @@ function App() {
     setStrokeColor('#000000');
     clearDrawing();
   }, [
-    setGridEnabled,
-    setGridLevel,
-    setGridLightMode,
-    setGridShowLabels,
-    setGridCellCount,
     setContrast,
     setGrayscale,
     setEmbossEnabled,
@@ -203,12 +164,6 @@ function App() {
       prevImageRef.current = image;
 
       // Reset parameters to defaults for each newly loaded image
-      setGridEnabled(false);
-      setGridLevel(0);
-      setGridLightMode(false);
-      setGridShowLabels(true);
-      setGridCellCount(2);
-
       setContrast(1.0);
       setGrayscale(false);
       setEmbossEnabled(false);
@@ -230,11 +185,6 @@ function App() {
     canvasSize.width,
     canvasSize.height,
     fitToView,
-    setGridEnabled,
-    setGridLevel,
-    setGridLightMode,
-    setGridShowLabels,
-    setGridCellCount,
     setContrast,
     setGrayscale,
     setEmbossEnabled,
@@ -348,15 +298,6 @@ function App() {
         ctx.filter = filterParts.join(' ') || 'none';
         ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
         ctx.filter = 'none';
-      }
-
-      // Overlay: full-image grid (ignore current pan/zoom)
-      if (gridEnabled) {
-        ctx.save();
-        ctx.scale(scale, scale);
-        const gridArea = calculateGridArea(imageWidth, imageHeight, gridCellCount);
-        drawGridOverlay(ctx, gridArea, gridLevel, scale, gridLightMode, gridShowLabels);
-        ctx.restore();
       }
 
       // Overlay: Loomis construction in light gray
@@ -546,11 +487,6 @@ function App() {
     embossColor,
     embossSobel,
     grayscale,
-    gridEnabled,
-    gridCellCount,
-    gridLevel,
-    gridLightMode,
-    gridShowLabels,
     image,
     imageDimensions.width,
     imageDimensions.height,
@@ -685,11 +621,6 @@ function App() {
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
-              gridEnabled={gridEnabled}
-              gridLevel={gridLevel}
-              gridLightMode={gridLightMode}
-              gridShowLabels={gridShowLabels}
-              gridCellCount={gridCellCount}
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
               grayscale={grayscale}
@@ -712,16 +643,6 @@ function App() {
             onLoomisResetPose={handleLoomisResetPose}
             onLoomisResetThirds={handleLoomisResetThirds}
             onLoomisResetAll={handleLoomisResetAll}
-            gridEnabled={gridEnabled}
-            onGridEnabledChange={setGridEnabled}
-            gridLevel={gridLevel}
-            onGridLevelChange={setGridLevel}
-            gridLightMode={gridLightMode}
-            onGridLightModeChange={setGridLightMode}
-            gridShowLabels={gridShowLabels}
-            onGridShowLabelsChange={setGridShowLabels}
-            gridCellCount={gridCellCount}
-            onGridCellCountChange={setGridCellCount}
               embossEnabled={embossEnabled}
               onEmbossEnabledChange={setEmbossEnabled}
               embossStrength={embossStrength}

@@ -1,12 +1,11 @@
 import { Paper, Stack, Divider, ScrollArea } from '@mantine/core';
-import { GridControls } from './GridControls';
 import { EmbossControls } from './EmbossControls';
 import { ContrastControls } from './ContrastControls';
 import { DrawingControls } from './DrawingControls';
 import { LoomisControls } from './LoomisControls';
 
 /**
- * Right sidebar with all image and grid controls
+ * Right sidebar with all controls
  */
 export function ControlPanel({
   collapsed,
@@ -20,18 +19,6 @@ export function ControlPanel({
   onLoomisResetPose,
   onLoomisResetThirds,
   onLoomisResetAll,
-
-  // Grid controls
-  gridEnabled,
-  onGridEnabledChange,
-  gridLevel,
-  onGridLevelChange,
-  gridLightMode,
-  onGridLightModeChange,
-  gridShowLabels,
-  onGridShowLabelsChange,
-  gridCellCount,
-  onGridCellCountChange,
 
   // Emboss controls
   embossEnabled,
@@ -91,21 +78,6 @@ export function ControlPanel({
             onResetPose={onLoomisResetPose}
             onResetThirds={onLoomisResetThirds}
             onResetAll={onLoomisResetAll}
-          />
-
-          <Divider />
-
-          <GridControls
-            enabled={gridEnabled}
-            onEnabledChange={onGridEnabledChange}
-            level={gridLevel}
-            onLevelChange={onGridLevelChange}
-            lightMode={gridLightMode}
-            onLightModeChange={onGridLightModeChange}
-            showLabels={gridShowLabels}
-            onShowLabelsChange={onGridShowLabelsChange}
-            cellCount={gridCellCount}
-            onCellCountChange={onGridCellCountChange}
           />
 
           <Divider />
