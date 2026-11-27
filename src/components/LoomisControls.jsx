@@ -1,10 +1,6 @@
-import { Switch, SegmentedControl, Stack, Text, Button, Group } from '@mantine/core';
+import { Switch, SegmentedControl, Stack, Text, Button, Group, Paper } from '@mantine/core';
 import { LOOMIS_STEPS, isIdealProportions } from '../utils/loomis';
-
-const pct = (ratio) => {
-  const d = Math.round((ratio - 1) * 100);
-  return d === 0 ? 'ideal' : `${d > 0 ? '+' : ''}${d}%`;
-};
+import { getProportionRecipe, getForeshorteningNote } from '../utils/proportions';
 
 /**
  * Loomis head construction controls
@@ -70,25 +66,6 @@ export function LoomisControls({
         </Text>
       )}
 
-      {enabled && params && (
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Text size="xs">
-            Brow → nose: <b>{pct(params.noseRatio)}</b>
-            <br />
-            Nose → chin: <b>{pct(params.chinRatio)}</b>
-          </Text>
-          <Button
-            size="compact-xs"
-            variant="subtle"
-            onClick={onResetThirds}
-            disabled={isIdealProportions(params)}
-            title="Reset thirds and features to the ideal proportions"
-          >
-            Ideal
-          </Button>
-        </Group>
-      )}
-
       <div>
         <Text size="xs" c="dimmed" mb={4}>Steps</Text>
         <SegmentedControl
@@ -100,6 +77,33 @@ export function LoomisControls({
           data={LOOMIS_STEPS.map((s) => ({ label: s.label, value: String(s.value) }))}
         />
       </div>
+
+      {enabled && params && (
+        <Paper withBorder p="xs" radius="sm">
+          <Group justify="space-between" align="center" mb={6} wrap="nowrap">
+            <Text size="xs" fw={600}>PROPORTIONS</Text>
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              onClick={onResetThirds}
+              disabled={isIdealProportions(params)}
+              title="Reset thirds and features to the ideal proportions"
+            >
+              Ideal
+            </Button>
+          </Group>
+          <Stack gap={4}>
+            {getProportionRecipe(params, options.step).map(({ label, text }, i) => (
+              <Text size="xs" key={label} lh={1.35}>
+                <Text span c="dimmed" inherit>{i + 1}.</Text> <b>{label}</b>: {text}
+              </Text>
+            ))}
+          </Stack>
+          {getForeshorteningNote(params) && (
+            <Text size="xs" c="dimmed" mt={6} fs="italic">{getForeshorteningNote(params)}</Text>
+          )}
+        </Paper>
+      )}
 
       <Switch
         label="Hidden Lines"
