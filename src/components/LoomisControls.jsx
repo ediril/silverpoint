@@ -1,5 +1,5 @@
 import { Switch, SegmentedControl, Stack, Text, Button, Group } from '@mantine/core';
-import { LOOMIS_STEPS } from '../utils/loomis';
+import { LOOMIS_STEPS, isIdealProportions } from '../utils/loomis';
 
 const pct = (ratio) => {
   const d = Math.round((ratio - 1) * 100);
@@ -61,6 +61,12 @@ export function LoomisControls({
           {' '}<Text span inherit>●</Text> tilt,
           {' '}<Text span c="orange.4" inherit>●</Text> base of nose,
           {' '}<Text span c="yellow.4" inherit>●</Text> chin.
+          {options.step >= 4 && (
+            <>
+              {' '}<Text span c="grape.3" inherit>●</Text> eye corners, nose wing, mouth corner
+              (one side; the other mirrors it).
+            </>
+          )}
         </Text>
       )}
 
@@ -75,7 +81,8 @@ export function LoomisControls({
             size="compact-xs"
             variant="subtle"
             onClick={onResetThirds}
-            disabled={params.noseRatio === 1 && params.chinRatio === 1}
+            disabled={isIdealProportions(params)}
+            title="Reset thirds and features to the ideal proportions"
           >
             Ideal
           </Button>

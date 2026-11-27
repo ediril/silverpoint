@@ -22,7 +22,7 @@ import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
-import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS, FAINT_PHOTO_ALPHA } from './utils/loomis';
+import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS, FAINT_PHOTO_ALPHA, IDEAL_FEATURES } from './utils/loomis';
 import { autoPlaceLoomis } from './utils/autoPlace';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
@@ -150,7 +150,7 @@ function App() {
   }, []);
 
   const handleLoomisResetThirds = useCallback(() => {
-    setLoomisParams((prev) => prev && { ...prev, noseRatio: 1, chinRatio: 1 });
+    setLoomisParams((prev) => prev && { ...prev, noseRatio: 1, chinRatio: 1, ...IDEAL_FEATURES });
   }, []);
 
   const handleLoomisResetAll = useCallback(() => {

@@ -19,7 +19,11 @@ const LM = {
   noseBase: 2, // where the nose meets the upper lip
   chin: 152, // bottom of the chin
   sideA: 234, // face edges in front of the ears (side planes)
-  sideB: 454
+  sideB: 454,
+  eyeOuter: [33, 263],
+  eyeInner: [133, 362],
+  noseWing: [64, 294], // widest point of the nostril wings
+  mouth: [61, 291] // mouth corners
 };
 
 let landmarkerPromise = null;
@@ -63,7 +67,7 @@ function axesFromLandmarks(point) {
     xAxis = scale(xAxis, -1);
     zAxis = cross(xAxis, yAxis);
   }
-  return { yAxis, zAxis };
+  return { xAxis, yAxis, zAxis };
 }
 
 /**
@@ -73,7 +77,7 @@ function axesFromLandmarks(point) {
 function axesFromMatrix(m) {
   const col = (c) => [m[c * 4], -m[c * 4 + 1], m[c * 4 + 2]];
   const up = norm(col(1));
-  return { yAxis: scale(up, -1), zAxis: norm(col(2)) };
+  return { xAxis: norm(col(0)), yAxis: scale(up, -1), zAxis: norm(col(2)) };
 }
 
 /**
@@ -88,7 +92,7 @@ export function fitLoomisToLandmarks(point, matrix) {
   const chin = point(LM.chin);
 
   // Head axes in image space: y down the face, z out of the face
-  const { yAxis, zAxis } = matrix ? axesFromMatrix(matrix) : axesFromLandmarks(point);
+  const { xAxis, yAxis, zAxis } = matrix ? axesFromMatrix(matrix) : axesFromLandmarks(point);
 
   // Pose: rotation = Rz(roll) · Rx(pitch) · Ry(yaw), columns are the head axes
   const pitch = Math.asin(clamp(yAxis[2], -1, 1));
@@ -105,6 +109,15 @@ export function fitLoomisToLandmarks(point, matrix) {
   const noseY = levelOf(point(LM.noseBase));
   const chinY = levelOf(chin);
 
+  // Features: average left/right pairs (the construction mirrors them)
+  const pairLevel = ([a, b]) => (levelOf(point(a)) + levelOf(point(b))) / 2;
+  const pairHalfWidth = ([a, b]) =>
+    (Math.abs(dot(sub(point(a), center), xAxis)) + Math.abs(dot(sub(point(b), center), xAxis))) / 2 / radius;
+  const eyeY = (pairLevel(LM.eyeInner) + pairLevel(LM.eyeOuter)) / 2;
+  const eyeInner = clamp(pairHalfWidth(LM.eyeInner), 0.03, SIDE_X - 0.06);
+  const eyeOuter = clamp(pairHalfWidth(LM.eyeOuter), eyeInner + 0.06, SIDE_X);
+  const lower = Math.max(1e-6, chinY - noseY);
+
   return {
     cx: center[0],
     cy: center[1],
@@ -113,7 +126,13 @@ export function fitLoomisToLandmarks(point, matrix) {
     pitch,
     roll,
     noseRatio: clamp(noseY / UNIT, 0.5, 1.8),
-    chinRatio: clamp((chinY - noseY) / UNIT, 0.5, 1.8)
+    chinRatio: clamp((chinY - noseY) / UNIT, 0.5, 1.8),
+    eyeLevel: clamp(eyeY / noseY, 0.05, 0.9),
+    eyeInner,
+    eyeOuter,
+    noseHalfW: clamp(pairHalfWidth(LM.noseWing), 0.04, 0.5),
+    mouthLevel: clamp((pairLevel(LM.mouth) - noseY) / lower, 0.1, 0.85),
+    mouthHalfW: clamp(pairHalfWidth(LM.mouth), 0.06, 0.6)
   };
 }
 

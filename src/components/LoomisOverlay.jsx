@@ -2,11 +2,16 @@ import { useRef, useEffect, useCallback, useState } from 'react';
 import { drawLoomis, getLoomisHandles, getRollStemStart, dragLoomisHandle } from '../utils/loomis';
 
 const HANDLE_HIT_PX = 14;
-const HANDLE_ORDER = ['face', 'nose', 'chin', 'roll', 'radius']; // hit-test priority
+// Hit-test priority (small feature handles first so they win when they sit close to others)
+const HANDLE_ORDER = ['eyeInner', 'eyeOuter', 'noseWing', 'mouth', 'face', 'nose', 'chin', 'roll', 'radius'];
 const HANDLE_STYLE = {
   face: { color: '#ff6b6b', shape: 'diamond', title: 'Drag to turn / nod the head' },
   nose: { color: '#ff922b', shape: 'circle', title: 'Drag to the base of the nose' },
   chin: { color: '#ffd43b', shape: 'circle', title: 'Drag to the bottom of the chin' },
+  eyeInner: { color: '#e599f7', shape: 'circle', size: 0.7, title: 'Drag to the inner eye corner (sets the eye line)' },
+  eyeOuter: { color: '#e599f7', shape: 'circle', size: 0.7, title: 'Drag to the outer eye corner' },
+  noseWing: { color: '#e599f7', shape: 'circle', size: 0.7, title: 'Drag to the edge of the nostril wing' },
+  mouth: { color: '#e599f7', shape: 'circle', size: 0.7, title: 'Drag to the mouth corner (sets the mouth line)' },
   roll: { color: '#ffffff', shape: 'circle', title: 'Drag to tilt the head' },
   radius: { color: '#4dabf7', shape: 'square', title: 'Drag to resize the ball' }
 };
@@ -28,15 +33,17 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
   }, [panOffset, zoom]);
 
   const hitTest = useCallback((imgPt) => {
-    const handles = getLoomisHandles(params);
+    const handles = getLoomisHandles(params, options.step);
     const hitR = HANDLE_HIT_PX / zoom;
     for (const name of HANDLE_ORDER) {
+      if (!handles[name]) continue;
+      const hitScale = HANDLE_STYLE[name].size ?? 1;
       const [hx, hy] = handles[name];
-      if (Math.hypot(imgPt[0] - hx, imgPt[1] - hy) <= hitR) return name;
+      if (Math.hypot(imgPt[0] - hx, imgPt[1] - hy) <= hitR * hitScale) return name;
     }
     if (Math.hypot(imgPt[0] - params.cx, imgPt[1] - params.cy) <= params.radius) return 'move';
     return null;
-  }, [params, zoom]);
+  }, [params, zoom, options.step]);
 
   // Draw
   useEffect(() => {
@@ -66,7 +73,7 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
 
     // Handles in screen space (constant size regardless of zoom)
     const toScreen = ([x, y]) => [x * zoom + panOffset.x, y * zoom + panOffset.y];
-    const handles = getLoomisHandles(params);
+    const handles = getLoomisHandles(params, options.step);
 
     const stemA = toScreen(getRollStemStart(params));
     const stemB = toScreen(handles.roll);
@@ -80,10 +87,11 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
     ctx.setLineDash([]);
 
     for (const name of HANDLE_ORDER) {
+      if (!handles[name]) continue;
       const [x, y] = toScreen(handles[name]);
-      const { color, shape } = HANDLE_STYLE[name];
+      const { color, shape, size = 1 } = HANDLE_STYLE[name];
       const active = hover === name || dragRef.current?.handle === name;
-      const s = active ? 8 : 6.5;
+      const s = (active ? 8 : 6.5) * size;
       ctx.beginPath();
       if (shape === 'diamond') {
         ctx.moveTo(x, y - s * 1.3);

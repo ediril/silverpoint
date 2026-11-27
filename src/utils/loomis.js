@@ -12,6 +12,8 @@
  *     so in the ideal head hairline→brow = brow→nose = nose→chin = UNIT
  *   - real faces differ: brow→nose = UNIT * noseRatio and nose→chin = UNIT * chinRatio are fitted
  *     to the subject with handles. The hairline stays an (ideal) dashed guide, since it's hair, not bone.
+ *   - features (mirrored left/right) are fitted too: eye line height and eye corners, nose width,
+ *     mouth line height and mouth corners. Defaults follow the "five eyes" rule.
  */
 
 export const SIDE_X = 0.74;
@@ -19,8 +21,20 @@ export const UNIT = Math.sqrt(1 - SIDE_X * SIDE_X);
 const EYE_W = (2 * SIDE_X) / 5; // "five eyes" across the face
 const CHIN_Z = 0.85;
 const CHIN_HALF_W = 0.28;
-const EYE_FRACTION = 0.3; // eyes sit this far down from brow to nose
 const IDEAL_EPS = 0.02;
+
+/**
+ * Ideal feature placement. Levels are fractions (eyes: of brow→nose, mouth: of nose→chin);
+ * widths are half-distances from the center line in ball radii.
+ */
+export const IDEAL_FEATURES = {
+  eyeLevel: 0.3,
+  eyeInner: EYE_W / 2,
+  eyeOuter: EYE_W * 1.5,
+  noseHalfW: EYE_W / 2,
+  mouthLevel: 1 / 3,
+  mouthHalfW: EYE_W
+};
 
 /** Opacity of the gray ghost photo in 'faint' mode (screen and print). */
 export const FAINT_PHOTO_ALPHA = 0.15;
@@ -35,9 +49,9 @@ export const LOOMIS_STEPS = [
 export const DEFAULT_LOOMIS_OPTIONS = {
   step: 3,
   adjust: true,
-  showHidden: true,
+  showHidden: false,
   showLabels: true,
-  showIdeal: true,
+  showIdeal: false,
   printPhoto: 'full' // 'none' | 'faint' | 'full': shown on screen and on the print
 };
 
@@ -50,7 +64,8 @@ export function createDefaultLoomis(width, height) {
     pitch: 0,
     roll: 0,
     noseRatio: 1,
-    chinRatio: 1
+    chinRatio: 1,
+    ...IDEAL_FEATURES
   };
 }
 
@@ -107,7 +122,24 @@ function tick(x, y, noseY, half = 0.05) {
 export function getLoomisLevels(params) {
   const noseY = UNIT * params.noseRatio;
   const chinY = noseY + UNIT * params.chinRatio;
-  return { noseY, chinY, lower: chinY - noseY };
+  return {
+    noseY,
+    chinY,
+    lower: chinY - noseY,
+    eyeY: noseY * params.eyeLevel,
+    mouthY: noseY + (chinY - noseY) * params.mouthLevel
+  };
+}
+
+/** True when thirds and features are all at their ideal values. */
+export function isIdealProportions(params) {
+  return params.noseRatio === 1 && params.chinRatio === 1 &&
+    Object.entries(IDEAL_FEATURES).every(([key, value]) => params[key] === value);
+}
+
+/** Which side (+1 / -1) of the face is turned more toward the viewer; feature handles go there. */
+function nearSide(params) {
+  return rotate([1, 0, 0], params)[2] >= 0 ? 1 : -1;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +151,7 @@ export function getLoomisLevels(params) {
  */
 function buildStrokes(params, step, showIdeal) {
   const strokes = [];
-  const { noseY, chinY, lower } = getLoomisLevels(params);
+  const { noseY, chinY, lower, eyeY, mouthY } = getLoomisLevels(params);
   const chinArc = (y, group, label) => ({
     group,
     label,
@@ -247,30 +279,30 @@ function buildStrokes(params, step, showIdeal) {
   }
 
   if (step >= 4) {
-    const eyeY = noseY * EYE_FRACTION;
-    // Eye line with "five eyes" ticks: outer corner, inner corner, inner corner, outer corner
+    const { eyeInner, eyeOuter, noseHalfW, mouthHalfW } = params;
+    // Eye line with ticks at the eye corners
     strokes.push({
       group: 'features',
       label: 'eyes',
       pts: sample(40, -SIDE_X, SIDE_X, (x) => frontPoint(x, eyeY, noseY))
     });
-    for (const x of [-1.5 * EYE_W, -0.5 * EYE_W, 0.5 * EYE_W, 1.5 * EYE_W]) {
+    for (const x of [-eyeOuter, -eyeInner, eyeInner, eyeOuter]) {
       strokes.push({ group: 'features', pts: tick(x, eyeY, noseY) });
     }
 
-    // Nose width ≈ distance between the inner eye corners
-    for (const x of [-0.5 * EYE_W, 0.5 * EYE_W]) {
+    // Nose width (ideally ≈ distance between the inner eye corners)
+    for (const x of [-noseHalfW, noseHalfW]) {
       strokes.push({ group: 'features', pts: tick(x, noseY - 0.03, noseY, 0.04) });
     }
 
-    // Mouth line: a third of the way from nose to chin; corners under the pupils
-    const mouthY = noseY + lower / 3;
+    // Mouth line with ticks at the mouth corners (ideally under the pupils)
+    const mouthExtent = Math.min(SIDE_X, mouthHalfW * 1.2);
     strokes.push({
       group: 'features',
       label: 'mouth',
-      pts: sample(20, -EYE_W * 1.2, EYE_W * 1.2, (x) => frontPoint(x, mouthY, noseY))
+      pts: sample(20, -mouthExtent, mouthExtent, (x) => frontPoint(x, mouthY, noseY))
     });
-    for (const x of [-EYE_W, EYE_W]) {
+    for (const x of [-mouthHalfW, mouthHalfW]) {
       strokes.push({ group: 'features', pts: tick(x, mouthY, noseY, 0.04) });
     }
   }
@@ -421,17 +453,30 @@ export function drawLoomis(ctx, params, { step, lineWidth, mode = 'screen', show
 const ROLL_KNOB_DIST = 1.22;
 const RADIUS_KNOB_ANGLE = -Math.PI / 4;
 
-/** Handle positions in image coordinates. */
-export function getLoomisHandles(params) {
+/**
+ * Handle positions in image coordinates. Feature handles (eye corners, nose wing, mouth corner)
+ * exist only from the Features step on, on the side of the face turned toward the viewer;
+ * the other side mirrors them.
+ */
+export function getLoomisHandles(params, step = 4) {
   const { cx, cy, radius, roll } = params;
-  const { noseY, chinY } = getLoomisLevels(params);
-  return {
+  const { noseY, chinY, eyeY, mouthY } = getLoomisLevels(params);
+  const handles = {
     face: project([0, 0, 1], params),
     nose: project([0, noseY, 0.98], params),
     chin: project([0, chinY, CHIN_Z], params),
     radius: [cx + radius * Math.cos(RADIUS_KNOB_ANGLE), cy + radius * Math.sin(RADIUS_KNOB_ANGLE)],
     roll: [cx + radius * ROLL_KNOB_DIST * Math.sin(roll), cy - radius * ROLL_KNOB_DIST * Math.cos(roll)]
   };
+  if (step >= 4) {
+    const s = nearSide(params);
+    const onFace = (x, y) => project(frontPoint(s * x, y, noseY).p, params);
+    handles.eyeInner = onFace(params.eyeInner, eyeY);
+    handles.eyeOuter = onFace(params.eyeOuter, eyeY);
+    handles.noseWing = onFace(params.noseHalfW, noseY - 0.03);
+    handles.mouth = onFace(params.mouthHalfW, mouthY);
+  }
+  return handles;
 }
 
 /** Where the roll knob's stem starts (on the ball outline). */
@@ -454,6 +499,39 @@ function slideAlongCenterLine(params, origin, [mx, my]) {
   const len2 = dir[0] * dir[0] + dir[1] * dir[1];
   if (len2 < (0.15 * params.radius) ** 2) return null;
   return ((mx - base[0]) * dir[0] + (my - base[1]) * dir[1]) / len2;
+}
+
+/**
+ * Finds face-surface coordinates (u across, v down) whose projection lands under the pointer.
+ * Gauss-Newton on the projection; `fixV` keeps v and only solves for u.
+ */
+function solveOnFace(params, side, noseY, [u0, v0], target, fixV = false) {
+  const at = (u, v) => project(frontPoint(side * u, v, noseY).p, params);
+  let u = u0, v = v0;
+  const h = 1e-3;
+  for (let i = 0; i < 8; i++) {
+    const p = at(u, v);
+    const r = [target[0] - p[0], target[1] - p[1]];
+    const pu = at(u + h, v);
+    const ju = [(pu[0] - p[0]) / h, (pu[1] - p[1]) / h];
+    const a = ju[0] * ju[0] + ju[1] * ju[1];
+    const d1 = ju[0] * r[0] + ju[1] * r[1];
+    if (fixV) {
+      if (a < 1e-9) break;
+      u += d1 / a;
+      continue;
+    }
+    const pv = at(u, v + h);
+    const jv = [(pv[0] - p[0]) / h, (pv[1] - p[1]) / h];
+    const b = ju[0] * jv[0] + ju[1] * jv[1];
+    const c = jv[0] * jv[0] + jv[1] * jv[1];
+    const d2 = jv[0] * r[0] + jv[1] * r[1];
+    const det = a * c - b * b;
+    if (Math.abs(det) < 1e-12) break;
+    u += (c * d1 - b * d2) / det;
+    v += (a * d2 - b * d1) / det;
+  }
+  return [u, v];
 }
 
 /**
@@ -503,6 +581,38 @@ export function dragLoomisHandle(handle, pt, start) {
       const t = slideAlongCenterLine(params, [0, noseY, CHIN_Z], pt);
       if (t === null) return params;
       return { ...params, chinRatio: clamp(t / UNIT, MIN_THIRD, MAX_THIRD) };
+    }
+
+    case 'eyeInner':
+    case 'eyeOuter':
+    case 'noseWing':
+    case 'mouth': {
+      const side = nearSide(params);
+      const { noseY, lower, eyeY, mouthY } = getLoomisLevels(params);
+      if (handle === 'noseWing') {
+        const [u] = solveOnFace(params, side, noseY, [params.noseHalfW, noseY - 0.03], pt, true);
+        return { ...params, noseHalfW: clamp(u, 0.04, 0.5) };
+      }
+      if (handle === 'eyeOuter') {
+        const [u] = solveOnFace(params, side, noseY, [params.eyeOuter, eyeY], pt, true);
+        return { ...params, eyeOuter: clamp(u, params.eyeInner + 0.06, SIDE_X) };
+      }
+      if (handle === 'eyeInner') {
+        // Inner corner sets both the eye line height and the inner corner position
+        const [u, v] = solveOnFace(params, side, noseY, [params.eyeInner, eyeY], pt);
+        return {
+          ...params,
+          eyeInner: clamp(u, 0.03, params.eyeOuter - 0.06),
+          eyeLevel: clamp(v / noseY, 0.05, 0.9)
+        };
+      }
+      // Mouth corner sets both the mouth line height and the mouth width
+      const [u, v] = solveOnFace(params, side, noseY, [params.mouthHalfW, mouthY], pt);
+      return {
+        ...params,
+        mouthHalfW: clamp(u, 0.06, 0.6),
+        mouthLevel: clamp((v - noseY) / lower, 0.1, 0.85)
+      };
     }
 
     default:
