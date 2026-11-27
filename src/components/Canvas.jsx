@@ -4,6 +4,7 @@ import { useResizeObserver } from '@mantine/hooks';
 import { calculateGridArea } from '../utils/gridUtils';
 import { drawGridOverlay } from '../utils/drawGridOverlay';
 import { renderEmbossWebGL } from '../utils/webglEmbossRenderer';
+import { LoomisOverlay } from './LoomisOverlay';
 
 /**
  * Canvas with GPU-accelerated rendering:
@@ -35,7 +36,8 @@ export function Canvas({
   gridCellCount = 2,
   onSizeChange,
   contrast = 1,
-  grayscale = false
+  grayscale = false,
+  loomis = null
 }) {
   const imageCanvasRef = useRef(null);
   const embossCanvasRef = useRef(null);
@@ -225,6 +227,18 @@ export function Canvas({
           pointerEvents: 'none'
         }}
       />
+      {/* Loomis construction layer (interactive while adjusting) */}
+      {loomis?.enabled && loomis.params && (
+        <LoomisOverlay
+          width={containerRect.width}
+          height={containerRect.height}
+          zoom={zoom}
+          panOffset={panOffset}
+          params={loomis.params}
+          options={loomis.options}
+          onParamsChange={loomis.onParamsChange}
+        />
+      )}
     </Box>
   );
 }

@@ -24,6 +24,7 @@ import { useIOSBridge } from './hooks/useIOSBridge';
 import { calculateGridArea } from './utils/gridUtils';
 import { drawGridOverlay } from './utils/drawGridOverlay';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
+import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS } from './utils/loomis';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
 import einsteinImageUrl from './assets/people/einstein.jpeg';
@@ -120,6 +121,39 @@ function App() {
     embossSobel,
     setEmbossSobel
   } = useImageProcessing();
+
+  // Loomis head construction (per image, not persisted)
+  const [loomisEnabled, setLoomisEnabled] = useState(false);
+  const [loomisParams, setLoomisParams] = useState(null);
+  const [loomisOptions, setLoomisOptions] = useState(DEFAULT_LOOMIS_OPTIONS);
+
+  // Each newly loaded image starts without a construction
+  const [loomisImage, setLoomisImage] = useState(image);
+  if (image !== loomisImage) {
+    setLoomisImage(image);
+    setLoomisEnabled(false);
+    setLoomisParams(null);
+    setLoomisOptions(DEFAULT_LOOMIS_OPTIONS);
+  }
+
+  const handleLoomisEnabledChange = useCallback((enabled) => {
+    setLoomisEnabled(enabled);
+    if (enabled) {
+      setLoomisParams((prev) => prev ?? createDefaultLoomis(imageDimensions.width, imageDimensions.height));
+    }
+  }, [imageDimensions.width, imageDimensions.height]);
+
+  const handleLoomisResetPose = useCallback(() => {
+    setLoomisParams((prev) => prev && { ...prev, yaw: 0, pitch: 0, roll: 0 });
+  }, []);
+
+  const handleLoomisResetThirds = useCallback(() => {
+    setLoomisParams((prev) => prev && { ...prev, noseRatio: 1, chinRatio: 1 });
+  }, []);
+
+  const handleLoomisResetAll = useCallback(() => {
+    setLoomisParams(createDefaultLoomis(imageDimensions.width, imageDimensions.height));
+  }, [imageDimensions.width, imageDimensions.height]);
 
   // Start each session with defaults (ignore previously-saved localStorage params)
   useEffect(() => {
@@ -270,7 +304,19 @@ function App() {
       }
 
       // Base layer: full image fit-to-page (ignore current pan/zoom)
-      if (embossEnabled) {
+      const loomisPrint = loomisEnabled && loomisParams;
+      const photoMode = loomisPrint ? loomisOptions.printPhoto : 'full';
+      if (photoMode !== 'full') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, outputWidth, outputHeight);
+        if (photoMode === 'faint') {
+          ctx.globalAlpha = 0.15;
+          ctx.filter = 'grayscale(1)';
+          ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
+          ctx.filter = 'none';
+          ctx.globalAlpha = 1;
+        }
+      } else if (embossEnabled) {
         // Render emboss effect
         const embossCanvas = document.createElement('canvas');
         embossCanvas.width = outputWidth;
@@ -310,6 +356,20 @@ function App() {
         ctx.scale(scale, scale);
         const gridArea = calculateGridArea(imageWidth, imageHeight, gridCellCount);
         drawGridOverlay(ctx, gridArea, gridLevel, scale, gridLightMode, gridShowLabels);
+        ctx.restore();
+      }
+
+      // Overlay: Loomis construction in light gray
+      if (loomisPrint) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        drawLoomis(ctx, loomisParams, {
+          step: loomisOptions.step,
+          lineWidth: Math.max(imageWidth, imageHeight) / 700,
+          mode: 'print',
+          showHidden: loomisOptions.showHidden,
+          showLabels: loomisOptions.showLabels
+        });
         ctx.restore();
       }
 
@@ -496,6 +556,9 @@ function App() {
     imageDimensions.height,
     imageName,
     isPrinting,
+    loomisEnabled,
+    loomisParams,
+    loomisOptions,
   ]);
 
   if (viewportWidth < MIN_WIDTH && viewportWidth > 0) {
@@ -630,11 +693,25 @@ function App() {
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
               grayscale={grayscale}
+              loomis={{
+                enabled: loomisEnabled,
+                params: loomisParams,
+                options: loomisOptions,
+                onParamsChange: setLoomisParams
+              }}
             />
           </Box>
 
             <ControlPanel
               collapsed={panelCollapsed}
+            loomisEnabled={loomisEnabled}
+            onLoomisEnabledChange={handleLoomisEnabledChange}
+            loomisParams={loomisParams}
+            loomisOptions={loomisOptions}
+            onLoomisOptionsChange={setLoomisOptions}
+            onLoomisResetPose={handleLoomisResetPose}
+            onLoomisResetThirds={handleLoomisResetThirds}
+            onLoomisResetAll={handleLoomisResetAll}
             gridEnabled={gridEnabled}
             onGridEnabledChange={setGridEnabled}
             gridLevel={gridLevel}

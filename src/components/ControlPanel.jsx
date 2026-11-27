@@ -3,12 +3,23 @@ import { GridControls } from './GridControls';
 import { EmbossControls } from './EmbossControls';
 import { ContrastControls } from './ContrastControls';
 import { DrawingControls } from './DrawingControls';
+import { LoomisControls } from './LoomisControls';
 
 /**
  * Right sidebar with all image and grid controls
  */
 export function ControlPanel({
   collapsed,
+
+  // Loomis controls
+  loomisEnabled,
+  onLoomisEnabledChange,
+  loomisParams,
+  loomisOptions,
+  onLoomisOptionsChange,
+  onLoomisResetPose,
+  onLoomisResetThirds,
+  onLoomisResetAll,
 
   // Grid controls
   gridEnabled,
@@ -71,6 +82,19 @@ export function ControlPanel({
     >
       <ScrollArea style={{ flex: 1 }} offsetScrollbars scrollbarSize={8} scrollbars="y">
         <Stack gap="lg">
+          <LoomisControls
+            enabled={loomisEnabled}
+            onEnabledChange={onLoomisEnabledChange}
+            params={loomisParams}
+            options={loomisOptions}
+            onOptionsChange={onLoomisOptionsChange}
+            onResetPose={onLoomisResetPose}
+            onResetThirds={onLoomisResetThirds}
+            onResetAll={onLoomisResetAll}
+          />
+
+          <Divider />
+
           <GridControls
             enabled={gridEnabled}
             onEnabledChange={onGridEnabledChange}
