@@ -28,10 +28,10 @@ export function EmbossControls({
 
   return (
     <Stack gap="sm">
-      <Text fw={600} size="sm">EMBOSS</Text>
+      <Text fw={600} size="sm">OUTLINES</Text>
 
       <Switch
-        label="Show Emboss"
+        label="Show Outlines"
         checked={enabled}
         onChange={(e) => onEnabledChange(e.currentTarget.checked)}
       />

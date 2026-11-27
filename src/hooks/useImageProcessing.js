@@ -10,7 +10,7 @@ export function useImageProcessing() {
   const [embossEnabled, setEmbossEnabled] = useState(false);
   const [embossStrength, setEmbossStrength] = useState(50); // 0-100
   const [embossColor, setEmbossColor] = useState(0); // 0=black, 1=light gray
-  const [embossSobel, setEmbossSobel] = useState(true); // false=simple gradient, true=Sobel
+  const [embossSobel, setEmbossSobel] = useState(false); // false=simple gradient, true=Sobel
 
   return {
     contrast,

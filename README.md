@@ -34,7 +34,7 @@ This exposes the server on your local network. Connect your mobile device to the
    - orange handle to the base of the nose, yellow handle to the chin
    - the panel shows how each third differs from the ideal; ghost lines mark the ideal positions
    - *Steps* builds the construction up: Ball → Planes → Thirds → Features
-4. **Image aids** - Emboss (relief/edge view), contrast and grayscale
+4. **Image aids** - Outlines (edge view of the photo), contrast and grayscale
 5. **Print** - Prints the construction in light gray on blank paper, over a faint photo, or over the full photo
 
 Auto-place uses [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) in the browser. The first time it runs it downloads the runtime (~14 MB, jsDelivr) and the face model (~4 MB, Google); the photo itself never leaves the browser.
