@@ -3,6 +3,7 @@ import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { renderEmbossWebGL } from '../utils/webglEmbossRenderer';
 import { LoomisOverlay } from './LoomisOverlay';
+import { FAINT_PHOTO_ALPHA } from '../utils/loomis';
 
 /**
  * Canvas with GPU-accelerated rendering:
@@ -30,12 +31,13 @@ export function Canvas({
   onSizeChange,
   contrast = 1,
   grayscale = false,
+  photoMode = 'full', // 'full' | 'faint' | 'none': preview of what the print shows under the construction
   loomis = null
 }) {
   const imageCanvasRef = useRef(null);
   const embossCanvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const showEmboss = embossEnabled && image;
+  const showEmboss = embossEnabled && image && photoMode === 'full';
 
   // Build CSS filter string for GPU-accelerated contrast/grayscale
   const cssFilter = [
@@ -73,11 +75,24 @@ export function Canvas({
     ctx.translate(panOffset.x, panOffset.y);
     ctx.scale(zoom, zoom);
 
-    // Just draw the image - CSS filter handles contrast/grayscale (GPU accelerated)
-    ctx.drawImage(image, 0, 0);
+    if (photoMode === 'full') {
+      // Just draw the image - CSS filter handles contrast/grayscale (GPU accelerated)
+      ctx.drawImage(image, 0, 0);
+    } else {
+      // Paper preview: blank page, optionally with a faint gray ghost of the photo
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, imageDimensions.width, imageDimensions.height);
+      if (photoMode === 'faint') {
+        ctx.globalAlpha = FAINT_PHOTO_ALPHA;
+        ctx.filter = 'grayscale(1)';
+        ctx.drawImage(image, 0, 0);
+        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
+      }
+    }
 
     ctx.restore();
-  }, [image, imageDimensions, zoom, panOffset, containerRect.width, containerRect.height]);
+  }, [image, imageDimensions, zoom, panOffset, photoMode, containerRect.width, containerRect.height]);
 
   // Render emboss layer using WebGL
   useEffect(() => {

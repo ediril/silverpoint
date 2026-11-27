@@ -19,6 +19,10 @@ export function ControlPanel({
   onLoomisResetPose,
   onLoomisResetThirds,
   onLoomisResetAll,
+  canAutoPlace,
+  autoPlacing,
+  autoPlaceError,
+  onLoomisAutoPlace,
 
   // Emboss controls
   embossEnabled,
@@ -78,6 +82,10 @@ export function ControlPanel({
             onResetPose={onLoomisResetPose}
             onResetThirds={onLoomisResetThirds}
             onResetAll={onLoomisResetAll}
+            canAutoPlace={canAutoPlace}
+            autoPlacing={autoPlacing}
+            autoPlaceError={autoPlaceError}
+            onAutoPlace={onLoomisAutoPlace}
           />
 
           <Divider />

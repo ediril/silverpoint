@@ -22,6 +22,9 @@ const CHIN_HALF_W = 0.28;
 const EYE_FRACTION = 0.3; // eyes sit this far down from brow to nose
 const IDEAL_EPS = 0.02;
 
+/** Opacity of the gray ghost photo in 'faint' mode (screen and print). */
+export const FAINT_PHOTO_ALPHA = 0.15;
+
 export const LOOMIS_STEPS = [
   { value: 1, label: 'Ball' },
   { value: 2, label: 'Planes' },
@@ -35,7 +38,7 @@ export const DEFAULT_LOOMIS_OPTIONS = {
   showHidden: true,
   showLabels: true,
   showIdeal: true,
-  printPhoto: 'none' // 'none' | 'faint' | 'full'
+  printPhoto: 'full' // 'none' | 'faint' | 'full': shown on screen and on the print
 };
 
 export function createDefaultLoomis(width, height) {

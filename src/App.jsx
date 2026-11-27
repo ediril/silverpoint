@@ -22,7 +22,8 @@ import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
-import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS } from './utils/loomis';
+import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS, FAINT_PHOTO_ALPHA } from './utils/loomis';
+import { autoPlaceLoomis } from './utils/autoPlace';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
 import einsteinImageUrl from './assets/people/einstein.jpeg';
@@ -98,6 +99,12 @@ function App() {
   const [loomisEnabled, setLoomisEnabled] = useState(false);
   const [loomisParams, setLoomisParams] = useState(null);
   const [loomisOptions, setLoomisOptions] = useState(DEFAULT_LOOMIS_OPTIONS);
+  const [autoPlacing, setAutoPlacing] = useState(false);
+  const [autoPlaceError, setAutoPlaceError] = useState(null);
+  const currentImageRef = useRef(image);
+  useEffect(() => {
+    currentImageRef.current = image;
+  }, [image]);
 
   // Each newly loaded image starts without a construction
   const [loomisImage, setLoomisImage] = useState(image);
@@ -106,7 +113,30 @@ function App() {
     setLoomisEnabled(false);
     setLoomisParams(null);
     setLoomisOptions(DEFAULT_LOOMIS_OPTIONS);
+    setAutoPlaceError(null);
   }
+
+  const handleLoomisAutoPlace = useCallback(async () => {
+    if (!image) return;
+    setAutoPlacing(true);
+    setAutoPlaceError(null);
+    try {
+      const fitted = await autoPlaceLoomis(image, imageDimensions.width, imageDimensions.height);
+      if (currentImageRef.current !== image) return; // a different image was loaded meanwhile
+      if (!fitted) {
+        setAutoPlaceError('No face found. Place the head by hand.');
+        return;
+      }
+      setLoomisParams(fitted);
+    } catch (err) {
+      console.error('Auto-place failed', err);
+      if (currentImageRef.current === image) {
+        setAutoPlaceError('Auto-place could not load the face model (offline?).');
+      }
+    } finally {
+      setAutoPlacing(false);
+    }
+  }, [image, imageDimensions.width, imageDimensions.height]);
 
   const handleLoomisEnabledChange = useCallback((enabled) => {
     setLoomisEnabled(enabled);
@@ -260,7 +290,7 @@ function App() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, outputWidth, outputHeight);
         if (photoMode === 'faint') {
-          ctx.globalAlpha = 0.15;
+          ctx.globalAlpha = FAINT_PHOTO_ALPHA;
           ctx.filter = 'grayscale(1)';
           ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
           ctx.filter = 'none';
@@ -624,6 +654,7 @@ function App() {
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
               grayscale={grayscale}
+              photoMode={loomisEnabled && loomisParams ? loomisOptions.printPhoto : 'full'}
               loomis={{
                 enabled: loomisEnabled,
                 params: loomisParams,
@@ -643,6 +674,10 @@ function App() {
             onLoomisResetPose={handleLoomisResetPose}
             onLoomisResetThirds={handleLoomisResetThirds}
             onLoomisResetAll={handleLoomisResetAll}
+            canAutoPlace={!!image}
+            autoPlacing={autoPlacing}
+            autoPlaceError={autoPlaceError}
+            onLoomisAutoPlace={handleLoomisAutoPlace}
               embossEnabled={embossEnabled}
               onEmbossEnabledChange={setEmbossEnabled}
               embossStrength={embossStrength}

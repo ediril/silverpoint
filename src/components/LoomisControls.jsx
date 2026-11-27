@@ -17,7 +17,11 @@ export function LoomisControls({
   onOptionsChange,
   onResetPose,
   onResetThirds,
-  onResetAll
+  onResetAll,
+  canAutoPlace,
+  autoPlacing,
+  autoPlaceError,
+  onAutoPlace
 }) {
   const set = (key) => (value) => onOptionsChange({ ...options, [key]: value });
 
@@ -30,6 +34,18 @@ export function LoomisControls({
         checked={enabled}
         onChange={(e) => onEnabledChange(e.currentTarget.checked)}
       />
+
+      <Button
+        size="xs"
+        variant="light"
+        onClick={onAutoPlace}
+        loading={autoPlacing}
+        disabled={!enabled || !canAutoPlace}
+        title="Detect the face and fit the head to it"
+      >
+        Auto-place
+      </Button>
+      {autoPlaceError && <Text size="xs" c="red.4">{autoPlaceError}</Text>}
 
       <Switch
         label="Adjust (handles)"
@@ -100,7 +116,7 @@ export function LoomisControls({
       />
 
       <div>
-        <Text size="xs" c="dimmed" mb={4}>Photo on Print</Text>
+        <Text size="xs" c="dimmed" mb={4}>Photo (screen &amp; print)</Text>
         <SegmentedControl
           fullWidth
           size="xs"

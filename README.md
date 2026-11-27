@@ -28,7 +28,7 @@ This exposes the server on your local network. Connect your mobile device to the
 
 1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file
 2. **Navigate** - Scroll to zoom, drag to pan, click "Fit to View" to reset
-3. **Loomis head** - Turn on *Show Construction* and fit it to the face with the handles:
+3. **Loomis head** - Turn on *Show Construction*, then click *Auto-place* to detect the face and fit the construction to it, or fit it by hand. Either way, fine-tune with the handles:
    - drag inside the ball to move it, the blue square to resize, the white knob to tilt
    - red diamond between the brows to turn/nod the head
    - orange handle to the base of the nose, yellow handle to the chin
@@ -36,6 +36,8 @@ This exposes the server on your local network. Connect your mobile device to the
    - *Steps* builds the construction up: Ball → Planes → Thirds → Features
 4. **Image aids** - Emboss (relief/edge view), contrast and grayscale
 5. **Print** - Prints the construction in light gray on blank paper, over a faint photo, or over the full photo
+
+Auto-place uses [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) in the browser. The first time it runs it downloads the runtime (~14 MB, jsDelivr) and the face model (~4 MB, Google); the photo itself never leaves the browser.
 
 ## Build for Production
 
