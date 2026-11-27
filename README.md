@@ -1,4 +1,4 @@
-# Sketch Helper
+# Silverpoint
 
 A web app that helps artists draw portraits from a reference photo: fit a Loomis head construction to the face, then print the construction lines to draw over.
 

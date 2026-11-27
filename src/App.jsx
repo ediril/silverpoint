@@ -368,7 +368,7 @@ function App() {
             return;
           }
 
-          const title = imageName || 'Sketch Helper';
+          const title = imageName || 'Silverpoint';
           const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
           doc.open();
           doc.write(`<!doctype html>
@@ -449,7 +449,7 @@ function App() {
         return;
       }
 
-      const title = imageName || 'Sketch Helper';
+      const title = imageName || 'Silverpoint';
       const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
       doc.open();
       doc.write(`<!doctype html>
@@ -561,7 +561,7 @@ function App() {
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between">
             <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-              <Title order={3}>Sketch Helper</Title>
+              <Title order={3}>Silverpoint</Title>
               {imageName && (
                 <Tooltip label={imageName}>
                   <Text
