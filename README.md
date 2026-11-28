@@ -28,14 +28,14 @@ This exposes the server on your local network. Connect your mobile device to the
 
 1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file
 2. **Navigate** - Scroll to zoom, drag to pan, click "Fit to View" to reset
-3. **Loomis head** - Turn on *Show Construction*, then click *Auto-place* to detect the face and fit the construction to it, or fit it by hand. Either way, fine-tune with the handles:
+3. **Head construction** (Loomis method) - Turn on *Show Construction*, then click *Auto-place* to detect the face and fit the construction to it, or fit it by hand. Either way, fine-tune with the handles:
    - drag inside the ball to move it, the blue square to resize, the white knob to tilt
    - red diamond between the brows to turn/nod the head
-   - orange handle to the base of the nose, yellow handle to the chin
-   - the panel shows how each third differs from the ideal; ghost lines mark the ideal positions
+   - orange handle to the base of the nose, yellow handle to the chin, purple handles to the eye corners, nose wing and mouth corner
    - *Steps* builds the construction up: Ball → Planes → Thirds → Features
+   - *Proportions* writes the fitted proportions on the lines, on screen only: heights in ball radii (R), widths in eye widths (E); a trailing + / − means a little over / under
 4. **Image aids** - Outlines (edge view of the photo), contrast and grayscale
-5. **Print** - Prints the construction in light gray on blank paper, over a faint photo, or over the full photo
+5. **Print** - Prints the construction in light gray; the *Photo* slider sets how strongly the photo shows under it, from blank paper to the full photo (previewed on screen)
 
 Auto-place uses [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) in the browser. The first time it runs it downloads the runtime (~14 MB, jsDelivr) and the face model (~4 MB, Google); the photo itself never leaves the browser.
 

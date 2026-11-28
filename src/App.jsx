@@ -22,7 +22,7 @@ import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
-import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS, FAINT_PHOTO_ALPHA, IDEAL_FEATURES } from './utils/loomis';
+import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS, IDEAL_FEATURES } from './utils/loomis';
 import { autoPlaceLoomis } from './utils/autoPlace';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
@@ -285,17 +285,12 @@ function App() {
 
       // Base layer: full image fit-to-page (ignore current pan/zoom)
       const loomisPrint = loomisEnabled && loomisParams;
-      const photoMode = loomisPrint ? loomisOptions.printPhoto : 'full';
-      if (photoMode !== 'full') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, outputWidth, outputHeight);
-        if (photoMode === 'faint') {
-          ctx.globalAlpha = FAINT_PHOTO_ALPHA;
-          ctx.filter = 'grayscale(1)';
-          ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
-          ctx.filter = 'none';
-          ctx.globalAlpha = 1;
-        }
+      const photoAlpha = loomisPrint ? loomisOptions.photoOpacity / 100 : 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, outputWidth, outputHeight);
+      ctx.globalAlpha = photoAlpha;
+      if (photoAlpha === 0) {
+        // Blank paper: construction only
       } else if (embossEnabled) {
         // Render emboss effect
         const embossCanvas = document.createElement('canvas');
@@ -311,17 +306,9 @@ function App() {
           embossColor,
           embossSobel
         );
-        if (didRender) {
-          ctx.drawImage(embossCanvas, 0, 0);
-        } else {
-          // Fallback: just draw white background if WebGL fails
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, outputWidth, outputHeight);
-        }
+        // If WebGL fails the page just stays white
+        if (didRender) ctx.drawImage(embossCanvas, 0, 0);
       } else {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, outputWidth, outputHeight);
-
         const filterParts = [];
         if (grayscale) filterParts.push('grayscale(1)');
         if (contrast !== 1) filterParts.push(`contrast(${contrast})`);
@@ -329,6 +316,7 @@ function App() {
         ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
         ctx.filter = 'none';
       }
+      ctx.globalAlpha = 1;
 
       // Overlay: Loomis construction in light gray
       if (loomisPrint) {
@@ -654,7 +642,7 @@ function App() {
               onSizeChange={handleCanvasSizeChange}
               contrast={contrast}
               grayscale={grayscale}
-              photoMode={loomisEnabled && loomisParams ? loomisOptions.printPhoto : 'full'}
+              photoOpacity={loomisEnabled && loomisParams ? loomisOptions.photoOpacity / 100 : 1}
               loomis={{
                 enabled: loomisEnabled,
                 params: loomisParams,

@@ -1,3 +1,5 @@
+import { approxFraction } from './proportions';
+
 /**
  * Loomis head construction.
  *
@@ -28,16 +30,13 @@ const IDEAL_EPS = 0.02;
  * widths are half-distances from the center line in ball radii.
  */
 export const IDEAL_FEATURES = {
-  eyeLevel: 0.3,
+  eyeLevel: 1 / 3,
   eyeInner: EYE_W / 2,
   eyeOuter: EYE_W * 1.5,
   noseHalfW: EYE_W / 2,
   mouthLevel: 1 / 3,
   mouthHalfW: EYE_W
 };
-
-/** Opacity of the gray ghost photo in 'faint' mode (screen and print). */
-export const FAINT_PHOTO_ALPHA = 0.15;
 
 export const LOOMIS_STEPS = [
   { value: 1, label: 'Ball' },
@@ -51,8 +50,9 @@ export const DEFAULT_LOOMIS_OPTIONS = {
   adjust: true,
   showHidden: false,
   showLabels: true,
+  showRatios: true,
   showIdeal: false,
-  printPhoto: 'full' // 'none' | 'faint' | 'full': shown on screen and on the print
+  photoOpacity: 100 // 0-100: photo under the construction, on screen and on the print
 };
 
 export function createDefaultLoomis(width, height) {
@@ -131,6 +131,26 @@ export function getLoomisLevels(params) {
   };
 }
 
+/**
+ * Proportions as short labels, in two units drawn on the head:
+ *   R = ball radius (vertical distances), E = one eye width (widths).
+ */
+function getRatioTexts(params) {
+  const { noseY, lower } = getLoomisLevels(params);
+  const eyeW = params.eyeOuter - params.eyeInner;
+  const inE = (w) => approxFraction(w / eyeW, 'E');
+  return {
+    brow: inE(2 * SIDE_X),
+    nose: approxFraction(noseY, 'R'),
+    chin: approxFraction(lower, 'R'),
+    eyes: `${approxFraction(params.eyeLevel)} down`,
+    mouth: `${approxFraction(params.mouthLevel)} down`,
+    eyeGap: inE(2 * params.eyeInner),
+    noseW: inE(2 * params.noseHalfW),
+    mouthW: inE(2 * params.mouthHalfW)
+  };
+}
+
 /** True when thirds and features are all at their ideal values. */
 export function isIdealProportions(params) {
   return params.noseRatio === 1 && params.chinRatio === 1 &&
@@ -151,7 +171,7 @@ function nearSide(params) {
  */
 function buildStrokes(params, step, showIdeal) {
   const strokes = [];
-  const { noseY, chinY, lower, eyeY, mouthY } = getLoomisLevels(params);
+  const { noseY, chinY, eyeY, mouthY } = getLoomisLevels(params);
   const chinArc = (y, group, label) => ({
     group,
     label,
@@ -250,20 +270,6 @@ function buildStrokes(params, step, showIdeal) {
     strokes.push(chinArc(chinY, 'thirds', 'chin'));
 
     for (const s of [-1, 1]) {
-      // Jaw: below the ear → jaw angle → chin
-      const jawN = normalize([s, 0.3, 0.25]);
-      const earBottom = [s * SIDE_X, noseY, -0.05];
-      const jawAngle = [s * (SIDE_X - 0.04), noseY + lower * 0.55, 0.0];
-      const chinCorner = [s * CHIN_HALF_W, chinY, CHIN_Z - 0.4 * CHIN_HALF_W * CHIN_HALF_W];
-      strokes.push({
-        group: 'thirds',
-        pts: [
-          { p: earBottom, ns: [jawN] },
-          { p: jawAngle, ns: [jawN] },
-          { p: chinCorner, ns: [jawN, [0, 0.3, 1]] }
-        ]
-      });
-
       // Ear: between brow and nose lines, just behind the side plane's vertical.
       // Hidden when the side is seen nearly edge-on (it would collapse onto the side-plane line).
       const earCz = -0.18, earHalfH = noseY / 2, earHalfW = 0.16;
@@ -348,10 +354,15 @@ function strokePath(ctx, pts) {
  *   mode       'screen' (colored with halo) | 'print' (light gray)
  *   showHidden draw back-facing lines dashed
  *   showLabels label brow / nose / chin lines
+ *   showRatios (screen only) write the proportions on the lines, in ball radii (R) and eye widths (E)
  *   showIdeal  ghost lines where the ideal (equal thirds) nose and chin would be
  */
-export function drawLoomis(ctx, params, { step, lineWidth, mode = 'screen', showHidden = true, showLabels = true, showIdeal = false }) {
+export function drawLoomis(ctx, params, {
+  step, lineWidth, mode = 'screen', showHidden = true, showLabels = true, showRatios = false, showIdeal = false
+}) {
   const screen = mode === 'screen';
+  const ratios = screen && showRatios ? getRatioTexts(params) : null;
+  const fontSize = lineWidth * 7.5;
 
   const drawRun = (pts, group, visible, dashed) => {
     if (pts.length < 2) return;
@@ -410,7 +421,8 @@ export function drawLoomis(ctx, params, { step, lineWidth, mode = 'screen', show
     }
     drawRun(run, stroke.group, runVisible, stroke.dashed);
 
-    if (stroke.label) {
+    const text = [showLabels && stroke.label, ratios?.[stroke.label]].filter(Boolean).join(' ');
+    if (text) {
       const first = projected[0];
       const last = projected[projected.length - 1];
       const candidates = [first, last].filter((c) => c.visible);
@@ -418,13 +430,12 @@ export function drawLoomis(ctx, params, { step, lineWidth, mode = 'screen', show
         const leftmost = candidates.reduce((a, b) => (b.xy[0] < a.xy[0] ? b : a));
         const anchor = candidates.length === 2 ? leftmost : candidates[0];
         const toLeft = anchor.xy[0] <= params.cx;
-        labels.push({ text: stroke.label, xy: anchor.xy, toLeft, group: stroke.group });
+        labels.push({ text, xy: anchor.xy, toLeft, group: stroke.group });
       }
     }
   }
 
-  if (showLabels && labels.length) {
-    const fontSize = lineWidth * 7.5;
+  if (labels.length) {
     ctx.setLineDash([]);
     ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
@@ -444,7 +455,64 @@ export function drawLoomis(ctx, params, { step, lineWidth, mode = 'screen', show
     }
   }
 
+  if (ratios) drawRatioNotes(ctx, params, step, ratios, lineWidth, fontSize);
+
   ctx.restore();
+}
+
+/** Text with a dark halo, centered on (x, y). */
+function haloText(ctx, text, x, y, color, fontSize) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+  ctx.lineWidth = fontSize * 0.3;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+/**
+ * The units and the widths: an R (radius) line in the ball, E over one eye,
+ * and the eye gap, nose and mouth widths in eyes.
+ */
+function drawRatioNotes(ctx, params, step, ratios, lineWidth, fontSize) {
+  const { cx, cy, radius } = params;
+  ctx.setLineDash([]);
+  ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+
+  // R: a radius from the center toward the upper left (away from the size handle)
+  const a = -0.75 * Math.PI;
+  const end = [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.lineWidth = lineWidth * 2.2;
+  strokePath(ctx, [[cx, cy], end]);
+  ctx.strokeStyle = SCREEN_COLORS.ball;
+  ctx.lineWidth = lineWidth * 0.8;
+  strokePath(ctx, [[cx, cy], end]);
+  const mid = [(cx + end[0]) / 2, (cy + end[1]) / 2];
+  haloText(ctx, 'R', mid[0] + fontSize * 0.6, mid[1] - fontSize * 0.6, SCREEN_COLORS.ball, fontSize);
+
+  if (step < 4) return;
+
+  // Screen direction of the head's "up", so the notes follow the tilt
+  const up = rotate([0, -1, 0], params);
+  const upLen = Math.hypot(up[0], up[1]) || 1;
+  const upXY = [up[0] / upLen, up[1] / upLen];
+
+  const { noseY, eyeY, mouthY } = getLoomisLevels(params);
+  const s = nearSide(params);
+  const note = (text, x, y, above) => {
+    const { p, ns } = frontPoint(x, y, noseY);
+    if (!isVisible(ns, params)) return;
+    const [px, py] = project(p, params);
+    const d = fontSize * (above ? 0.95 : -1.25);
+    haloText(ctx, text, px + upXY[0] * d, py + upXY[1] * d, SCREEN_COLORS.features, fontSize);
+  };
+  note('E', s * (params.eyeInner + params.eyeOuter) / 2, eyeY, true);
+  note(ratios.eyeGap, 0, eyeY, true);
+  note(ratios.noseW, 0, noseY, false);
+  note(ratios.mouthW, 0, mouthY, false);
 }
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,6 @@ import { Text, Stack, Box } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
 import { renderEmbossWebGL } from '../utils/webglEmbossRenderer';
 import { LoomisOverlay } from './LoomisOverlay';
-import { FAINT_PHOTO_ALPHA } from '../utils/loomis';
 
 /**
  * Canvas with GPU-accelerated rendering:
@@ -31,13 +30,14 @@ export function Canvas({
   onSizeChange,
   contrast = 1,
   grayscale = false,
-  photoMode = 'full', // 'full' | 'faint' | 'none': preview of what the print shows under the construction
+  photoOpacity = 1, // 0-1: preview of how strongly the print shows the photo under the construction
   loomis = null
 }) {
   const imageCanvasRef = useRef(null);
   const embossCanvasRef = useRef(null);
   const [containerRef, containerRect] = useResizeObserver();
-  const showEmboss = embossEnabled && image && photoMode === 'full';
+  const showEmboss = Boolean(embossEnabled && image);
+  const paperShowing = photoOpacity < 1;
 
   // Build CSS filter string for GPU-accelerated contrast/grayscale
   const cssFilter = [
@@ -48,12 +48,14 @@ export function Canvas({
   // Instant visibility toggle via direct DOM manipulation
   useEffect(() => {
     if (imageCanvasRef.current) {
-      imageCanvasRef.current.style.visibility = showEmboss ? 'hidden' : 'visible';
+      // Under a faded emboss layer the image canvas shows the blank paper
+      imageCanvasRef.current.style.visibility = showEmboss && !paperShowing ? 'hidden' : 'visible';
     }
     if (embossCanvasRef.current) {
       embossCanvasRef.current.style.visibility = showEmboss ? 'visible' : 'hidden';
+      embossCanvasRef.current.style.opacity = String(photoOpacity);
     }
-  }, [showEmboss]);
+  }, [showEmboss, paperShowing, photoOpacity]);
 
   // Render image layer (just draws image, CSS handles contrast/grayscale)
   useEffect(() => {
@@ -75,24 +77,22 @@ export function Canvas({
     ctx.translate(panOffset.x, panOffset.y);
     ctx.scale(zoom, zoom);
 
-    if (photoMode === 'full') {
-      // Just draw the image - CSS filter handles contrast/grayscale (GPU accelerated)
-      ctx.drawImage(image, 0, 0);
-    } else {
-      // Paper preview: blank page, optionally with a faint gray ghost of the photo
+    if (paperShowing) {
+      // Paper preview: blank page with the photo faded into it (the emboss layer fades itself)
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, imageDimensions.width, imageDimensions.height);
-      if (photoMode === 'faint') {
-        ctx.globalAlpha = FAINT_PHOTO_ALPHA;
-        ctx.filter = 'grayscale(1)';
+      if (!showEmboss) {
+        ctx.globalAlpha = photoOpacity;
         ctx.drawImage(image, 0, 0);
-        ctx.filter = 'none';
         ctx.globalAlpha = 1;
       }
+    } else {
+      // Just draw the image - CSS filter handles contrast/grayscale (GPU accelerated)
+      ctx.drawImage(image, 0, 0);
     }
 
     ctx.restore();
-  }, [image, imageDimensions, zoom, panOffset, photoMode, containerRect.width, containerRect.height]);
+  }, [image, imageDimensions, zoom, panOffset, photoOpacity, paperShowing, showEmboss, containerRect.width, containerRect.height]);
 
   // Render emboss layer using WebGL
   useEffect(() => {
