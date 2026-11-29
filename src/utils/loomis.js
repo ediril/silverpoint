@@ -46,7 +46,7 @@ export const LOOMIS_STEPS = [
 ];
 
 export const DEFAULT_LOOMIS_OPTIONS = {
-  step: 3,
+  step: 4,
   adjust: true,
   showHidden: false,
   showLabels: true,
@@ -132,18 +132,17 @@ export function getLoomisLevels(params) {
 }
 
 /**
- * Proportions as short labels. Heights are thirds along the center line, measured against the
- * top third (hairline → brow), which is fixed by the ball: it ends at the top of the side circle.
- * Widths are in eye widths (E).
+ * Proportions as short labels, all in eye widths (E): the three thirds along the center line
+ * (hairline → brow → nose → chin), the face width, the eye and mouth drops, and feature widths.
  */
 function getRatioTexts(params) {
-  const { noseY, eyeY, mouthY } = getLoomisLevels(params);
+  const { noseY, lower, eyeY, mouthY } = getLoomisLevels(params);
   const eyeW = params.eyeOuter - params.eyeInner;
   const inE = (w) => approxFraction(w / eyeW, 'E');
   return {
-    hairToBrow: '1',
-    browToNose: approxFraction(params.noseRatio),
-    noseToChin: approxFraction(params.chinRatio),
+    hairToBrow: inE(UNIT),
+    browToNose: inE(noseY),
+    noseToChin: inE(lower),
     brow: inE(2 * SIDE_X),
     eyes: `${inE(eyeY)} below brow`,
     mouth: `${inE(mouthY - noseY)} below nose`,
@@ -476,7 +475,7 @@ function screenDir(v, params, fallback) {
 }
 
 /**
- * The thirds along the center line (hairline → brow = 1), E over one eye,
+ * The thirds along the center line, E over one eye,
  * and the eye gap, nose and mouth widths in eyes.
  */
 function drawRatioNotes(ctx, params, step, ratios, fontSize) {

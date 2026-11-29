@@ -7,8 +7,8 @@ const HANDLE_HELP =
   'Orange: base of nose. Yellow: chin. Purple: eye corners, nose wing, mouth corner (the other side mirrors).';
 
 const RATIO_HELP =
-  'Red numbers: the thirds along the center line, with hairline → brow as 1 (it is set by the ball). ' +
-  'Widths, and how far the eyes sit below the brow and the mouth below the nose, are in eye widths (E).';
+  'All measurements are in eye widths (E). Red numbers: the thirds along the center line ' +
+  '(hairline → brow → nose → chin). Eyes are measured below the brow, the mouth below the nose.';
 
 /**
  * Head construction controls
