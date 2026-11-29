@@ -7,7 +7,7 @@ const HANDLE_HELP =
   'Orange: base of nose. Yellow: chin. Purple: eye corners, nose wing, mouth corner (the other side mirrors).';
 
 const RATIO_HELP =
-  'All measurements are in eye widths (E). Red numbers: the thirds along the center line ' +
+  'Line names and measurements (on screen only). All measurements are in eye widths (E). Red numbers: the thirds along the center line ' +
   '(hairline → brow → nose → chin). Eyes are measured below the brow, the mouth below the nose.';
 
 /**
@@ -74,20 +74,13 @@ export function LoomisControls({
         data={LOOMIS_STEPS.map((s) => ({ label: s.label, value: String(s.value) }))}
       />
 
-      <Switch
-        label="Labels"
-        checked={options.showLabels}
-        onChange={(e) => set('showLabels')(e.currentTarget.checked)}
-        disabled={!enabled}
-      />
-
       <Tooltip label={RATIO_HELP} multiline w={260} openDelay={400} position="right" withArrow>
         <div>
           <Switch
-            label="Proportions"
-            checked={options.showRatios}
-            onChange={(e) => set('showRatios')(e.currentTarget.checked)}
-            disabled={!enabled || !options.showLabels}
+            label="Labels"
+            checked={options.showLabels}
+            onChange={(e) => set('showLabels')(e.currentTarget.checked)}
+            disabled={!enabled}
           />
         </div>
       </Tooltip>
@@ -96,13 +89,6 @@ export function LoomisControls({
         label="Hidden Lines"
         checked={options.showHidden}
         onChange={(e) => set('showHidden')(e.currentTarget.checked)}
-        disabled={!enabled}
-      />
-
-      <Switch
-        label="Ideal Ghosts"
-        checked={options.showIdeal}
-        onChange={(e) => set('showIdeal')(e.currentTarget.checked)}
         disabled={!enabled}
       />
 

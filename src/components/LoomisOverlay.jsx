@@ -66,9 +66,7 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
       fontSize: Math.min(Math.max(params.radius * zoom * 0.075, 13), 40) / zoom,
       mode: 'screen',
       showHidden: options.showHidden,
-      showLabels: options.showLabels,
-      showRatios: options.showRatios,
-      showIdeal: options.showIdeal
+      showLabels: options.showLabels
     });
     ctx.restore();
 

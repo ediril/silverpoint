@@ -23,7 +23,6 @@ export const UNIT = Math.sqrt(1 - SIDE_X * SIDE_X);
 const EYE_W = (2 * SIDE_X) / 5; // "five eyes" across the face
 const CHIN_Z = 0.85;
 const CHIN_HALF_W = 0.28;
-const IDEAL_EPS = 0.02;
 
 /**
  * Ideal feature placement. Levels are fractions (eyes: of brow→nose, mouth: of nose→chin);
@@ -50,8 +49,6 @@ export const DEFAULT_LOOMIS_OPTIONS = {
   adjust: true,
   showHidden: false,
   showLabels: true,
-  showRatios: true,
-  showIdeal: false,
   photoOpacity: 100 // 0-100: photo under the construction, on screen and on the print
 };
 
@@ -164,13 +161,12 @@ function nearSide(params) {
  * Returns a list of strokes: { group, label?, dashed?, minFacing?, pts: [{ p: [x,y,z], ns: [normals] }] }
  * A point is visible if any of its normals faces the viewer (rotated z > minFacing).
  */
-function buildStrokes(params, step, showIdeal) {
+function buildStrokes(params, step) {
   const strokes = [];
   const { noseY, chinY, eyeY, mouthY } = getLoomisLevels(params);
   const chinArc = (y, group, label) => ({
     group,
     label,
-    dashed: group === 'ideal',
     pts: sample(16, -CHIN_HALF_W, CHIN_HALF_W, (x) => ({
       p: [x, y, CHIN_Z - 0.4 * x * x],
       ns: [normalize([x, 0.3, 1])]
@@ -238,18 +234,6 @@ function buildStrokes(params, step, showIdeal) {
       label: 'nose',
       pts: sample(40, -SIDE_X, SIDE_X, (x) => frontPoint(x, noseY, noseY))
     });
-
-    // Where the ideal (equal thirds) nose and chin would be, for comparison
-    if (showIdeal && Math.abs(noseY - UNIT) > IDEAL_EPS) {
-      strokes.push({
-        group: 'ideal',
-        dashed: true,
-        pts: sample(40, -SIDE_X, SIDE_X, (x) => frontPoint(x, UNIT, UNIT))
-      });
-    }
-    if (showIdeal && Math.abs(chinY - 2 * UNIT) > IDEAL_EPS) {
-      strokes.push(chinArc(2 * UNIT, 'ideal'));
-    }
 
     // Center line down the face: brow → nose → chin
     strokes.push({
@@ -319,8 +303,7 @@ const SCREEN_COLORS = {
   planes: '#4dabf7',
   center: '#ff6b6b',
   thirds: '#ffd43b',
-  features: '#e599f7',
-  ideal: '#ffffff'
+  features: '#e599f7'
 };
 const PRINT_COLOR = '#8a8a8a';
 const PRINT_HIDDEN_COLOR = '#c8c8c8';
@@ -348,23 +331,20 @@ function strokePath(ctx, pts) {
  *   lineWidth  base line width in image units
  *   mode       'screen' (colored with halo) | 'print' (light gray)
  *   showHidden draw back-facing lines dashed
- *   showLabels label the lines; off hides all text, measurements included
- *   showRatios (screen only) write the measurements, in eye widths (E)
- *   showIdeal  ghost lines where the ideal (equal thirds) nose and chin would be
+ *   showLabels label the lines, and on screen also write the measurements in eye widths (E)
  *   fontSize   label size in image units (default: from lineWidth)
  */
 export function drawLoomis(ctx, params, {
-  step, lineWidth, mode = 'screen', showHidden = true, showLabels = true, showRatios = false, showIdeal = false,
+  step, lineWidth, mode = 'screen', showHidden = true, showLabels = true,
   fontSize = lineWidth * 7.5
 }) {
   const screen = mode === 'screen';
-  const ratios = screen && showLabels && showRatios ? getRatioTexts(params) : null;
+  const ratios = screen && showLabels ? getRatioTexts(params) : null;
 
   const drawRun = (pts, group, visible, dashed) => {
     if (pts.length < 2) return;
     if (!visible && !showHidden) return;
-    const ideal = group === 'ideal';
-    const color = screen ? SCREEN_COLORS[group] : (visible && !ideal ? PRINT_COLOR : PRINT_HIDDEN_COLOR);
+    const color = screen ? SCREEN_COLORS[group] : (visible ? PRINT_COLOR : PRINT_HIDDEN_COLOR);
     if (!visible) ctx.setLineDash([lineWidth * 4, lineWidth * 3]);
     else if (dashed) ctx.setLineDash([lineWidth * 6, lineWidth * 4]);
     else ctx.setLineDash([]);
@@ -373,7 +353,7 @@ export function drawLoomis(ctx, params, {
       ctx.lineWidth = lineWidth * 2.6;
       strokePath(ctx, pts);
     }
-    ctx.globalAlpha = ideal ? 0.6 : visible ? 1 : (screen ? 0.55 : 1);
+    ctx.globalAlpha = visible ? 1 : (screen ? 0.55 : 1);
     ctx.strokeStyle = color;
     ctx.lineWidth = visible ? lineWidth : lineWidth * 0.8;
     strokePath(ctx, pts);
@@ -395,7 +375,7 @@ export function drawLoomis(ctx, params, {
   }
 
   const labels = [];
-  for (const stroke of buildStrokes(params, step, showIdeal)) {
+  for (const stroke of buildStrokes(params, step)) {
     const projected = stroke.pts.map(({ p, ns }) => ({
       xy: project(p, params),
       visible: isVisible(ns, params, stroke.minFacing)

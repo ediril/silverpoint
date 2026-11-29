@@ -33,7 +33,7 @@ This exposes the server on your local network. Connect your mobile device to the
    - red diamond between the brows to turn/nod the head
    - orange handle to the base of the nose, yellow handle to the chin, purple handles to the eye corners, nose wing and mouth corner
    - *Steps* builds the construction up: Ball → Planes → Thirds → Features
-   - *Proportions* writes the fitted proportions on screen (not printed): everything is in eye widths (E): the red numbers are the thirds along the center line (hairline → brow → nose → chin), the eyes are measured below the brow and the mouth below the nose
+   - *Labels* names the lines and writes the fitted proportions on screen (measurements aren't printed): everything is in eye widths (E): the red numbers are the thirds along the center line (hairline → brow → nose → chin), the eyes are measured below the brow and the mouth below the nose
 4. **Outlines** - an edge view of the photo
 5. **Print** - Prints the construction in light gray; the *Photo* slider sets how strongly the photo shows under it, from blank paper to the full photo (previewed on screen)
 
