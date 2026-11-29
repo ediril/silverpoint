@@ -348,8 +348,8 @@ function strokePath(ctx, pts) {
  *   lineWidth  base line width in image units
  *   mode       'screen' (colored with halo) | 'print' (light gray)
  *   showHidden draw back-facing lines dashed
- *   showLabels label brow / nose / chin lines
- *   showRatios (screen only) write the proportions on the lines, in ball radii (R) and eye widths (E)
+ *   showLabels label the lines; off hides all text, measurements included
+ *   showRatios (screen only) write the measurements, in eye widths (E)
  *   showIdeal  ghost lines where the ideal (equal thirds) nose and chin would be
  *   fontSize   label size in image units (default: from lineWidth)
  */
@@ -358,7 +358,7 @@ export function drawLoomis(ctx, params, {
   fontSize = lineWidth * 7.5
 }) {
   const screen = mode === 'screen';
-  const ratios = screen && showRatios ? getRatioTexts(params) : null;
+  const ratios = screen && showLabels && showRatios ? getRatioTexts(params) : null;
 
   const drawRun = (pts, group, visible, dashed) => {
     if (pts.length < 2) return;

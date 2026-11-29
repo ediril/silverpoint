@@ -1,6 +1,5 @@
 import { Paper, Stack, Divider, ScrollArea } from '@mantine/core';
 import { EmbossControls } from './EmbossControls';
-import { ContrastControls } from './ContrastControls';
 import { DrawingControls } from './DrawingControls';
 import { LoomisControls } from './LoomisControls';
 
@@ -30,12 +29,6 @@ export function ControlPanel({
   onEmbossColorChange,
   embossSobel,
   onEmbossSobelChange,
-
-  // Contrast/Image controls
-  contrast,
-  onContrastChange,
-  grayscale,
-  onGrayscaleChange,
 
   // Drawing controls (iOS only)
   isIOSApp,
@@ -95,14 +88,6 @@ export function ControlPanel({
             onUseSobelChange={onEmbossSobelChange}
           />
 
-          <Divider />
-
-          <ContrastControls
-            contrast={contrast}
-            onContrastChange={onContrastChange}
-            grayscale={grayscale}
-            onGrayscaleChange={onGrayscaleChange}
-          />
 
           {isIOSApp && (
             <>

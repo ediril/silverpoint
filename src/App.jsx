@@ -81,10 +81,6 @@ function App() {
   } = usePanZoom(imageDimensions, canvasSize);
 
   const {
-    contrast,
-    setContrast,
-    grayscale,
-    setGrayscale,
     embossEnabled,
     setEmbossEnabled,
     embossStrength,
@@ -151,9 +147,6 @@ function App() {
 
   // Start each session with defaults (ignore previously-saved localStorage params)
   useEffect(() => {
-    setContrast(1.0);
-    setGrayscale(false);
-
     setEmbossEnabled(false);
     setEmbossStrength(50);
     setEmbossColor(0);
@@ -166,8 +159,6 @@ function App() {
     setStrokeColor('#000000');
     clearDrawing();
   }, [
-    setContrast,
-    setGrayscale,
     setEmbossEnabled,
     setEmbossStrength,
     setEmbossColor,
@@ -186,8 +177,6 @@ function App() {
       prevImageRef.current = image;
 
       // Reset parameters to defaults for each newly loaded image
-      setContrast(1.0);
-      setGrayscale(false);
       setEmbossEnabled(false);
       setEmbossStrength(50);
       setEmbossColor(0);
@@ -207,8 +196,6 @@ function App() {
     canvasSize.width,
     canvasSize.height,
     fitToView,
-    setContrast,
-    setGrayscale,
     setEmbossEnabled,
     setEmbossStrength,
     setEmbossColor,
@@ -301,12 +288,7 @@ function App() {
         // If WebGL fails the page just stays white
         if (didRender) ctx.drawImage(embossCanvas, 0, 0);
       } else {
-        const filterParts = [];
-        if (grayscale) filterParts.push('grayscale(1)');
-        if (contrast !== 1) filterParts.push(`contrast(${contrast})`);
-        ctx.filter = filterParts.join(' ') || 'none';
         ctx.drawImage(image, 0, 0, outputWidth, outputHeight);
-        ctx.filter = 'none';
       }
       ctx.globalAlpha = 1;
 
@@ -491,12 +473,10 @@ function App() {
       throw err;
     }
   }, [
-    contrast,
     embossEnabled,
     embossStrength,
     embossColor,
     embossSobel,
-    grayscale,
     image,
     imageDimensions.width,
     imageDimensions.height,
@@ -632,8 +612,6 @@ function App() {
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
               onSizeChange={handleCanvasSizeChange}
-              contrast={contrast}
-              grayscale={grayscale}
               photoOpacity={loomisEnabled && loomisParams ? loomisOptions.photoOpacity / 100 : 1}
               loomis={{
                 enabled: loomisEnabled,
@@ -663,10 +641,6 @@ function App() {
               onEmbossColorChange={setEmbossColor}
               embossSobel={embossSobel}
               onEmbossSobelChange={setEmbossSobel}
-              contrast={contrast}
-              onContrastChange={setContrast}
-              grayscale={grayscale}
-              onGrayscaleChange={setGrayscale}
             // iOS drawing controls
             isIOSApp={isIOSApp}
             drawingEnabled={drawingEnabled}

@@ -6,7 +6,6 @@ import { LoomisOverlay } from './LoomisOverlay';
 
 /**
  * Canvas with GPU-accelerated rendering:
- * - CSS filters for contrast/grayscale (instant, hardware accelerated)
  * - WebGL for emboss effect (renders directly to GPU, no CPU readback)
  */
 
@@ -28,8 +27,6 @@ export function Canvas({
   onTouchMove,
   onTouchEnd,
   onSizeChange,
-  contrast = 1,
-  grayscale = false,
   photoOpacity = 1, // 0-1: preview of how strongly the print shows the photo under the construction
   loomis = null
 }) {
@@ -38,12 +35,6 @@ export function Canvas({
   const [containerRef, containerRect] = useResizeObserver();
   const showEmboss = Boolean(embossEnabled && image);
   const paperShowing = photoOpacity < 1;
-
-  // Build CSS filter string for GPU-accelerated contrast/grayscale
-  const cssFilter = [
-    grayscale ? 'grayscale(1)' : '',
-    contrast !== 1 ? `contrast(${contrast})` : ''
-  ].filter(Boolean).join(' ') || 'none';
 
   // Instant visibility toggle via direct DOM manipulation
   useEffect(() => {
@@ -57,7 +48,7 @@ export function Canvas({
     }
   }, [showEmboss, paperShowing, photoOpacity]);
 
-  // Render image layer (just draws image, CSS handles contrast/grayscale)
+  // Render image layer
   useEffect(() => {
     const canvas = imageCanvasRef.current;
     if (!canvas || !containerRect.width || !containerRect.height) return;
@@ -87,7 +78,6 @@ export function Canvas({
         ctx.globalAlpha = 1;
       }
     } else {
-      // Just draw the image - CSS filter handles contrast/grayscale (GPU accelerated)
       ctx.drawImage(image, 0, 0);
     }
 
@@ -167,7 +157,7 @@ export function Canvas({
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      {/* Image layer - CSS filter for GPU-accelerated contrast/grayscale */}
+      {/* Image layer */}
       <canvas
         ref={imageCanvasRef}
         style={{
@@ -176,8 +166,7 @@ export function Canvas({
           left: 0,
           width: '100%',
           height: '100%',
-          cursor: 'grab',
-          filter: cssFilter
+          cursor: 'grab'
         }}
       />
       {/* Emboss layer - WebGL rendered emboss effect */}

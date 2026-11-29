@@ -74,23 +74,23 @@ export function LoomisControls({
         data={LOOMIS_STEPS.map((s) => ({ label: s.label, value: String(s.value) }))}
       />
 
-      <Tooltip label={RATIO_HELP} multiline w={260} openDelay={400} position="right" withArrow>
-        <div>
-          <Switch
-            label="Proportions"
-            checked={options.showRatios}
-            onChange={(e) => set('showRatios')(e.currentTarget.checked)}
-            disabled={!enabled}
-          />
-        </div>
-      </Tooltip>
-
       <Switch
         label="Labels"
         checked={options.showLabels}
         onChange={(e) => set('showLabels')(e.currentTarget.checked)}
         disabled={!enabled}
       />
+
+      <Tooltip label={RATIO_HELP} multiline w={260} openDelay={400} position="right" withArrow>
+        <div>
+          <Switch
+            label="Proportions"
+            checked={options.showRatios}
+            onChange={(e) => set('showRatios')(e.currentTarget.checked)}
+            disabled={!enabled || !options.showLabels}
+          />
+        </div>
+      </Tooltip>
 
       <Switch
         label="Hidden Lines"
