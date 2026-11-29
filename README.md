@@ -29,7 +29,7 @@ This exposes the server on your local network. Connect your mobile device to the
 1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file
 2. **Navigate** - Scroll to zoom, drag to pan, click "Fit to View" to reset
 3. **Head construction** (Loomis method) - Turn on *Show Construction*, then click *Auto-place* to detect the face and fit the construction to it, or fit it by hand. Either way, fine-tune with the handles:
-   - drag inside the ball to move it, the blue square to resize, the white knob to tilt
+   - drag the blue cross at the lower left of the ball to move it, the blue square to resize, the white knob to tilt; dragging anywhere else pans the photo
    - red diamond between the brows to turn/nod the head
    - orange handle to the base of the nose, yellow handle to the chin, purple handles to the eye corners, nose wing and mouth corner
    - *Steps* builds the construction up: Ball → Planes → Thirds → Features

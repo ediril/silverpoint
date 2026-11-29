@@ -112,13 +112,23 @@ function App() {
     setAutoPlaceError(null);
   }
 
+  // Each Auto-place run gets a number; Reset or turning the construction off bumps it,
+  // so a detection that finishes afterwards is ignored
+  const autoPlaceRunRef = useRef(0);
+  const cancelAutoPlace = useCallback(() => {
+    autoPlaceRunRef.current += 1;
+    setAutoPlacing(false);
+  }, []);
+
   const handleLoomisAutoPlace = useCallback(async () => {
     if (!image) return;
+    const run = ++autoPlaceRunRef.current;
     setAutoPlacing(true);
     setAutoPlaceError(null);
     try {
       const fitted = await autoPlaceLoomis(image, imageDimensions.width, imageDimensions.height);
-      if (currentImageRef.current !== image) return; // a different image was loaded meanwhile
+      // Canceled, superseded, or a different image was loaded meanwhile
+      if (autoPlaceRunRef.current !== run || currentImageRef.current !== image) return;
       if (!fitted) {
         setAutoPlaceError('No face found. Place the head by hand.');
         return;
@@ -126,11 +136,11 @@ function App() {
       setLoomisParams(fitted);
     } catch (err) {
       console.error('Auto-place failed', err);
-      if (currentImageRef.current === image) {
+      if (autoPlaceRunRef.current === run && currentImageRef.current === image) {
         setAutoPlaceError('Auto-place could not load the face model (offline?).');
       }
     } finally {
-      setAutoPlacing(false);
+      if (autoPlaceRunRef.current === run) setAutoPlacing(false);
     }
   }, [image, imageDimensions.width, imageDimensions.height]);
 
@@ -138,12 +148,15 @@ function App() {
     setLoomisEnabled(enabled);
     if (enabled) {
       setLoomisParams((prev) => prev ?? createDefaultLoomis(imageDimensions.width, imageDimensions.height));
+    } else {
+      cancelAutoPlace();
     }
-  }, [imageDimensions.width, imageDimensions.height]);
+  }, [imageDimensions.width, imageDimensions.height, cancelAutoPlace]);
 
   const handleLoomisResetAll = useCallback(() => {
+    cancelAutoPlace();
     setLoomisParams(createDefaultLoomis(imageDimensions.width, imageDimensions.height));
-  }, [imageDimensions.width, imageDimensions.height]);
+  }, [imageDimensions.width, imageDimensions.height, cancelAutoPlace]);
 
   // Start each session with defaults (ignore previously-saved localStorage params)
   useEffect(() => {

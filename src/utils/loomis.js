@@ -531,6 +531,7 @@ function drawRatioNotes(ctx, params, step, ratios, fontSize) {
 
 const ROLL_KNOB_DIST = 1.22;
 const RADIUS_KNOB_ANGLE = -Math.PI / 4;
+const MOVE_KNOB_ANGLE = (3 * Math.PI) / 4; // lower left, opposite the size handle
 
 /**
  * Handle positions in image coordinates. Feature handles (eye corners, nose wing, mouth corner)
@@ -540,13 +541,17 @@ const RADIUS_KNOB_ANGLE = -Math.PI / 4;
 export function getLoomisHandles(params, step = 4) {
   const { cx, cy, radius, roll } = params;
   const { noseY, chinY, eyeY, mouthY } = getLoomisLevels(params);
-  const handles = {
-    face: project([0, 0, 1], params),
-    nose: project([0, noseY, 0.98], params),
-    chin: project([0, chinY, CHIN_Z], params),
-    radius: [cx + radius * Math.cos(RADIUS_KNOB_ANGLE), cy + radius * Math.sin(RADIUS_KNOB_ANGLE)],
-    roll: [cx + radius * ROLL_KNOB_DIST * Math.sin(roll), cy - radius * ROLL_KNOB_DIST * Math.cos(roll)]
-  };
+  // Only handles for what the step draws: Ball → move/size, Planes → turn/tilt, Thirds → nose/chin
+  const onRim = (a) => [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
+  const handles = { move: onRim(MOVE_KNOB_ANGLE), radius: onRim(RADIUS_KNOB_ANGLE) };
+  if (step >= 2) {
+    handles.face = project([0, 0, 1], params);
+    handles.roll = [cx + radius * ROLL_KNOB_DIST * Math.sin(roll), cy - radius * ROLL_KNOB_DIST * Math.cos(roll)];
+  }
+  if (step >= 3) {
+    handles.nose = project([0, noseY, 0.98], params);
+    handles.chin = project([0, chinY, CHIN_Z], params);
+  }
   if (step >= 4) {
     const s = nearSide(params);
     const onFace = (x, y) => project(frontPoint(s * x, y, noseY).p, params);
@@ -566,6 +571,9 @@ export function getRollStemStart(params) {
 
 const MIN_THIRD = 0.5;
 const MAX_THIRD = 1.8;
+// Eye line as a fraction of brow → nose, mouth line as a fraction of nose → chin
+const EYE_LEVEL = [0.05, 0.9];
+const MOUTH_LEVEL = [0.1, 0.85];
 
 /**
  * Distance (in ball radii) from `origin` along the head's down axis to the point under the pointer,
@@ -646,20 +654,46 @@ export function dragLoomisHandle(handle, pt, start) {
     }
 
     case 'nose': {
-      // Nose slides along the center line; the chin stays where it was
-      const { chinY } = getLoomisLevels(params);
+      // Nose slides along the center line. The chin, eye line and mouth line stay where they were
+      // fitted: the nose stops where keeping them would break a limit.
+      const { chinY, eyeY, mouthY } = getLoomisLevels(params);
       const t = slideAlongCenterLine(params, [0, 0, 0.98], pt);
       if (t === null) return params;
-      const noseRatio = clamp(t / UNIT, MIN_THIRD, MAX_THIRD);
-      const chinRatio = clamp((chinY - noseRatio * UNIT) / UNIT, MIN_THIRD, MAX_THIRD);
-      return { ...params, noseRatio, chinRatio };
+      const [mMin, mMax] = MOUTH_LEVEL;
+      const lo = Math.max(
+        MIN_THIRD * UNIT,
+        chinY - MAX_THIRD * UNIT,
+        eyeY / EYE_LEVEL[1],
+        (mouthY - mMax * chinY) / (1 - mMax)
+      );
+      const hi = Math.min(
+        MAX_THIRD * UNIT,
+        chinY - MIN_THIRD * UNIT,
+        eyeY / EYE_LEVEL[0],
+        (mouthY - mMin * chinY) / (1 - mMin)
+      );
+      if (lo > hi) return params;
+      const noseY = clamp(t, lo, hi);
+      return {
+        ...params,
+        noseRatio: noseY / UNIT,
+        chinRatio: (chinY - noseY) / UNIT,
+        eyeLevel: eyeY / noseY,
+        mouthLevel: (mouthY - noseY) / (chinY - noseY)
+      };
     }
 
     case 'chin': {
-      const { noseY } = getLoomisLevels(params);
+      // Chin slides along the center line; the mouth line stays where it was fitted
+      const { noseY, mouthY } = getLoomisLevels(params);
       const t = slideAlongCenterLine(params, [0, noseY, CHIN_Z], pt);
       if (t === null) return params;
-      return { ...params, chinRatio: clamp(t / UNIT, MIN_THIRD, MAX_THIRD) };
+      const above = mouthY - noseY; // nose → mouth
+      const lo = Math.max(MIN_THIRD * UNIT, above / MOUTH_LEVEL[1]);
+      const hi = Math.min(MAX_THIRD * UNIT, above / MOUTH_LEVEL[0]);
+      if (lo > hi) return params;
+      const lower = clamp(t, lo, hi);
+      return { ...params, chinRatio: lower / UNIT, mouthLevel: above / lower };
     }
 
     case 'eyeInner':
@@ -682,7 +716,7 @@ export function dragLoomisHandle(handle, pt, start) {
         return {
           ...params,
           eyeInner: clamp(u, 0.03, params.eyeOuter - 0.06),
-          eyeLevel: clamp(v / noseY, 0.05, 0.9)
+          eyeLevel: clamp(v / noseY, ...EYE_LEVEL)
         };
       }
       // Mouth corner sets both the mouth line height and the mouth width
@@ -690,7 +724,7 @@ export function dragLoomisHandle(handle, pt, start) {
       return {
         ...params,
         mouthHalfW: clamp(u, 0.06, 0.6),
-        mouthLevel: clamp((v - noseY) / lower, 0.1, 0.85)
+        mouthLevel: clamp((v - noseY) / lower, ...MOUTH_LEVEL)
       };
     }
 

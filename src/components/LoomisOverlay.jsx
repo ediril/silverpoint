@@ -3,7 +3,7 @@ import { drawLoomis, getLoomisHandles, getRollStemStart, dragLoomisHandle } from
 
 const HANDLE_HIT_PX = 14;
 // Hit-test priority (small feature handles first so they win when they sit close to others)
-const HANDLE_ORDER = ['eyeInner', 'eyeOuter', 'noseWing', 'mouth', 'face', 'nose', 'chin', 'roll', 'radius'];
+const HANDLE_ORDER = ['eyeInner', 'eyeOuter', 'noseWing', 'mouth', 'face', 'nose', 'chin', 'roll', 'radius', 'move'];
 const HANDLE_STYLE = {
   face: { color: '#ff6b6b', shape: 'diamond', title: 'Drag to turn / nod the head' },
   nose: { color: '#ff922b', shape: 'circle', title: 'Drag to the base of the nose' },
@@ -13,13 +13,14 @@ const HANDLE_STYLE = {
   noseWing: { color: '#e599f7', shape: 'circle', size: 0.7, title: 'Drag to the edge of the nostril wing' },
   mouth: { color: '#e599f7', shape: 'circle', size: 0.7, title: 'Drag to the mouth corner (sets the mouth line)' },
   roll: { color: '#ffffff', shape: 'circle', title: 'Drag to tilt the head' },
-  radius: { color: '#4dabf7', shape: 'square', title: 'Drag to resize the ball' }
+  radius: { color: '#4dabf7', shape: 'square', title: 'Drag to resize the ball' },
+  move: { color: '#4dabf7', shape: 'move', title: 'Drag to move the head' }
 };
 
 /**
  * Canvas layer with the Loomis construction. In adjust mode it is interactive:
- * handles are grabbed before the event reaches the pan/zoom container,
- * dragging inside the ball moves the whole head, and anything else pans as usual.
+ * handles are grabbed before the event reaches the pan/zoom container, and anything else
+ * pans as usual (even when zoomed in so far that the ball fills the view).
  */
 export function LoomisOverlay({ width, height, zoom, panOffset, params, options, onParamsChange }) {
   const canvasRef = useRef(null);
@@ -41,7 +42,6 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
       const [hx, hy] = handles[name];
       if (Math.hypot(imgPt[0] - hx, imgPt[1] - hy) <= hitR * hitScale) return name;
     }
-    if (Math.hypot(imgPt[0] - params.cx, imgPt[1] - params.cy) <= params.radius) return 'move';
     return null;
   }, [params, zoom, options.step]);
 
@@ -77,16 +77,18 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
     const toScreen = ([x, y]) => [x * zoom + panOffset.x, y * zoom + panOffset.y];
     const handles = getLoomisHandles(params, options.step);
 
-    const stemA = toScreen(getRollStemStart(params));
-    const stemB = toScreen(handles.roll);
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(stemA[0], stemA[1]);
-    ctx.lineTo(stemB[0], stemB[1]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    if (handles.roll) {
+      const stemA = toScreen(getRollStemStart(params));
+      const stemB = toScreen(handles.roll);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(stemA[0], stemA[1]);
+      ctx.lineTo(stemB[0], stemB[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     for (const name of HANDLE_ORDER) {
       if (!handles[name]) continue;
@@ -111,6 +113,16 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#111';
       ctx.stroke();
+      if (shape === 'move') {
+        // Plus sign marks the move handle
+        const c = s * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(x - c, y);
+        ctx.lineTo(x + c, y);
+        ctx.moveTo(x, y - c);
+        ctx.lineTo(x, y + c);
+        ctx.stroke();
+      }
     }
   }, [width, height, zoom, panOffset, params, options, adjust, hover]);
 
@@ -183,7 +195,7 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
   return (
     <canvas
       ref={canvasRef}
-      title={hover && hover !== 'move' ? HANDLE_STYLE[hover].title : undefined}
+      title={hover ? HANDLE_STYLE[hover].title : undefined}
       onMouseDown={adjust ? handleMouseDown : undefined}
       onMouseMove={adjust ? handleHover : undefined}
       onMouseLeave={adjust ? () => !dragRef.current && setHover(null) : undefined}

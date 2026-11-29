@@ -3,11 +3,12 @@ import { Switch, SegmentedControl, Stack, Text, Button, Group, Slider, Tooltip }
 import { LOOMIS_STEPS } from '../utils/loomis';
 
 const HANDLE_HELP =
-  'Drag inside the ball to move it. Red diamond: turn/nod. Blue square: size. White knob: tilt. ' +
+  'Blue cross (lower left of the ball): move. Blue square: size. Red diamond: turn/nod. White knob: tilt. ' +
   'Orange: base of nose. Yellow: chin. Purple: eye corners, nose wing, mouth corner (the other side mirrors).';
 
 const RATIO_HELP =
-  'Line names and measurements (on screen only). All measurements are in eye widths (E). Red numbers: the thirds along the center line ' +
+  'Line names (on screen and in print) and measurements (on screen only). ' +
+  'All measurements are in eye widths (E). Red numbers: the thirds along the center line ' +
   '(hairline → brow → nose → chin). Eyes are measured below the brow, the mouth below the nose.';
 
 /**
