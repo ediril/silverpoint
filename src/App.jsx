@@ -264,7 +264,7 @@ function App() {
 
       // Base layer: full image fit-to-page (ignore current pan/zoom)
       const loomisPrint = loomisEnabled && loomisParams;
-      const photoAlpha = loomisPrint ? loomisOptions.photoOpacity / 100 : 1;
+      const photoAlpha = loomisOptions.photoOpacity / 100;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, outputWidth, outputHeight);
       ctx.globalAlpha = photoAlpha;
@@ -612,7 +612,7 @@ function App() {
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
               onSizeChange={handleCanvasSizeChange}
-              photoOpacity={loomisEnabled && loomisParams ? loomisOptions.photoOpacity / 100 : 1}
+              photoOpacity={loomisOptions.photoOpacity / 100}
               loomis={{
                 enabled: loomisEnabled,
                 params: loomisParams,

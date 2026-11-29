@@ -105,7 +105,6 @@ export function LoomisControls({
           max={100}
           step={5}
           label={null}
-          disabled={!enabled}
         />
       </div>
     </Stack>
