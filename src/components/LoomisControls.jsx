@@ -27,6 +27,7 @@ export function LoomisControls({
   const set = (key) => (value) => onOptionsChange({ ...options, [key]: value });
   // Local value while dragging; the canvas updates on release
   const [photo, setPhoto] = useState(null);
+  const [lines, setLines] = useState(null);
 
   return (
     <Stack gap="sm">
@@ -105,6 +106,23 @@ export function LoomisControls({
           max={100}
           step={5}
           label={null}
+        />
+      </div>
+
+      <div>
+        <Text size="xs" c="dimmed" mb={4}>Lines: {lines ?? options.lineOpacity}%</Text>
+        <Slider
+          value={lines ?? options.lineOpacity}
+          onChange={setLines}
+          onChangeEnd={(value) => {
+            setLines(null);
+            set('lineOpacity')(value);
+          }}
+          min={0}
+          max={100}
+          step={5}
+          label={null}
+          disabled={!enabled}
         />
       </div>
     </Stack>

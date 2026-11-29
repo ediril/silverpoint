@@ -301,7 +301,8 @@ function App() {
           lineWidth: Math.max(imageWidth, imageHeight) / 700,
           mode: 'print',
           showHidden: loomisOptions.showHidden,
-          showLabels: loomisOptions.showLabels
+          showLabels: loomisOptions.showLabels,
+          opacity: loomisOptions.lineOpacity / 100
         });
         ctx.restore();
       }

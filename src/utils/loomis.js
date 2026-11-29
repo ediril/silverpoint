@@ -49,7 +49,8 @@ export const DEFAULT_LOOMIS_OPTIONS = {
   adjust: true,
   showHidden: false,
   showLabels: true,
-  photoOpacity: 100 // 0-100: photo under the construction, on screen and on the print
+  photoOpacity: 100, // 0-100: photo under the construction, on screen and on the print
+  lineOpacity: 100 // 0-100: the construction itself, on screen and on the print
 };
 
 export function createDefaultLoomis(width, height) {
@@ -333,8 +334,30 @@ function strokePath(ctx, pts) {
  *   showHidden draw back-facing lines dashed
  *   showLabels label the lines, and on screen also write the measurements in eye widths (E)
  *   fontSize   label size in image units (default: from lineWidth)
+ *   opacity    0..1, fades the whole construction (lines and labels together)
  */
-export function drawLoomis(ctx, params, {
+export function drawLoomis(ctx, params, { opacity = 1, ...opts }) {
+  if (opacity <= 0) return;
+  if (opacity >= 1) {
+    drawLoomisLayer(ctx, params, opts);
+    return;
+  }
+  // Draw on a separate layer and fade it as a whole, so overlapping strokes and halos
+  // don't show through each other
+  const layer = document.createElement('canvas');
+  layer.width = ctx.canvas.width;
+  layer.height = ctx.canvas.height;
+  const layerCtx = layer.getContext('2d');
+  layerCtx.setTransform(ctx.getTransform());
+  drawLoomisLayer(layerCtx, params, opts);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(layer, 0, 0);
+  ctx.restore();
+}
+
+function drawLoomisLayer(ctx, params, {
   step, lineWidth, mode = 'screen', showHidden = true, showLabels = true,
   fontSize = lineWidth * 7.5
 }) {
