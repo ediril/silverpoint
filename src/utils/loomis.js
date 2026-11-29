@@ -48,7 +48,7 @@ export const DEFAULT_LOOMIS_OPTIONS = {
   step: 4,
   adjust: true,
   showHidden: false,
-  showLabels: true,
+  showLabels: false,
   photoOpacity: 100, // 0-100: photo under the construction, on screen and on the print
   lineOpacity: 100 // 0-100: the construction itself, on screen and on the print
 };
