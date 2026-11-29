@@ -22,7 +22,7 @@ import { usePanZoom } from './hooks/usePanZoom';
 import { useImageProcessing } from './hooks/useImageProcessing';
 import { useIOSBridge } from './hooks/useIOSBridge';
 import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
-import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS, IDEAL_FEATURES } from './utils/loomis';
+import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS } from './utils/loomis';
 import { autoPlaceLoomis } from './utils/autoPlace';
 
 import jenniferImageUrl from './assets/people/jennifer.jpg';
@@ -144,14 +144,6 @@ function App() {
       setLoomisParams((prev) => prev ?? createDefaultLoomis(imageDimensions.width, imageDimensions.height));
     }
   }, [imageDimensions.width, imageDimensions.height]);
-
-  const handleLoomisResetPose = useCallback(() => {
-    setLoomisParams((prev) => prev && { ...prev, yaw: 0, pitch: 0, roll: 0 });
-  }, []);
-
-  const handleLoomisResetThirds = useCallback(() => {
-    setLoomisParams((prev) => prev && { ...prev, noseRatio: 1, chinRatio: 1, ...IDEAL_FEATURES });
-  }, []);
 
   const handleLoomisResetAll = useCallback(() => {
     setLoomisParams(createDefaultLoomis(imageDimensions.width, imageDimensions.height));
@@ -656,11 +648,8 @@ function App() {
               collapsed={panelCollapsed}
             loomisEnabled={loomisEnabled}
             onLoomisEnabledChange={handleLoomisEnabledChange}
-            loomisParams={loomisParams}
             loomisOptions={loomisOptions}
             onLoomisOptionsChange={setLoomisOptions}
-            onLoomisResetPose={handleLoomisResetPose}
-            onLoomisResetThirds={handleLoomisResetThirds}
             onLoomisResetAll={handleLoomisResetAll}
             canAutoPlace={!!image}
             autoPlacing={autoPlacing}

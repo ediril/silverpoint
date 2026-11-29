@@ -132,29 +132,24 @@ export function getLoomisLevels(params) {
 }
 
 /**
- * Proportions as short labels, in two units drawn on the head:
- *   R = ball radius (vertical distances), E = one eye width (widths).
+ * Proportions as short labels. Heights are thirds along the center line, measured against the
+ * top third (hairline → brow), which is fixed by the ball: it ends at the top of the side circle.
+ * Widths are in eye widths (E).
  */
 function getRatioTexts(params) {
-  const { noseY, lower } = getLoomisLevels(params);
   const eyeW = params.eyeOuter - params.eyeInner;
   const inE = (w) => approxFraction(w / eyeW, 'E');
   return {
+    hairToBrow: '1',
+    browToNose: approxFraction(params.noseRatio),
+    noseToChin: approxFraction(params.chinRatio),
     brow: inE(2 * SIDE_X),
-    nose: approxFraction(noseY, 'R'),
-    chin: approxFraction(lower, 'R'),
     eyes: `${approxFraction(params.eyeLevel)} down`,
     mouth: `${approxFraction(params.mouthLevel)} down`,
     eyeGap: inE(2 * params.eyeInner),
     noseW: inE(2 * params.noseHalfW),
     mouthW: inE(2 * params.mouthHalfW)
   };
-}
-
-/** True when thirds and features are all at their ideal values. */
-export function isIdealProportions(params) {
-  return params.noseRatio === 1 && params.chinRatio === 1 &&
-    Object.entries(IDEAL_FEATURES).every(([key, value]) => params[key] === value);
 }
 
 /** Which side (+1 / -1) of the face is turned more toward the viewer; feature handles go there. */
@@ -455,14 +450,14 @@ export function drawLoomis(ctx, params, {
     }
   }
 
-  if (ratios) drawRatioNotes(ctx, params, step, ratios, lineWidth, fontSize);
+  if (ratios) drawRatioNotes(ctx, params, step, ratios, fontSize);
 
   ctx.restore();
 }
 
-/** Text with a dark halo, centered on (x, y). */
-function haloText(ctx, text, x, y, color, fontSize) {
-  ctx.textAlign = 'center';
+/** Text with a dark halo at (x, y). */
+function haloText(ctx, text, x, y, color, fontSize, align = 'center') {
+  ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
   ctx.lineWidth = fontSize * 0.3;
@@ -471,37 +466,49 @@ function haloText(ctx, text, x, y, color, fontSize) {
   ctx.fillText(text, x, y);
 }
 
+/** Screen-space unit vector of a head-frame direction (falls back to `fallback` when edge-on). */
+function screenDir(v, params, fallback) {
+  const r = rotate(v, params);
+  const len = Math.hypot(r[0], r[1]);
+  return len > 0.2 ? [r[0] / len, r[1] / len] : fallback;
+}
+
 /**
- * The units and the widths: an R (radius) line in the ball, E over one eye,
+ * The thirds along the center line (hairline → brow = 1), E over one eye,
  * and the eye gap, nose and mouth widths in eyes.
  */
-function drawRatioNotes(ctx, params, step, ratios, lineWidth, fontSize) {
-  const { cx, cy, radius } = params;
+function drawRatioNotes(ctx, params, step, ratios, fontSize) {
+  if (step < 3) return;
   ctx.setLineDash([]);
   ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
 
-  // R: a radius from the center toward the upper left (away from the size handle)
-  const a = -0.75 * Math.PI;
-  const end = [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.lineWidth = lineWidth * 2.2;
-  strokePath(ctx, [[cx, cy], end]);
-  ctx.strokeStyle = SCREEN_COLORS.ball;
-  ctx.lineWidth = lineWidth * 0.8;
-  strokePath(ctx, [[cx, cy], end]);
-  const mid = [(cx + end[0]) / 2, (cy + end[1]) / 2];
-  haloText(ctx, 'R', mid[0] + fontSize * 0.6, mid[1] - fontSize * 0.6, SCREEN_COLORS.ball, fontSize);
+  const { noseY, chinY, eyeY, mouthY } = getLoomisLevels(params);
+  const s = nearSide(params);
+
+  // Thirds: beside the middle of each segment of the red center line, on the far side
+  // (the feature handles are on the near side)
+  const side = screenDir([-s, 0, 0], params, [-s, 0]);
+  const hairA = Math.asin(UNIT);
+  const thirds = [
+    [ratios.hairToBrow, [0, -Math.sin(hairA / 2), Math.cos(hairA / 2)]],
+    [ratios.browToNose, [0, noseY / 2, 0.99]],
+    // below the mouth notes
+    [ratios.noseToChin, [0, noseY + (chinY - noseY) * 0.62, 0.98 + (CHIN_Z - 0.98) * 0.62]]
+  ];
+  ctx.font = `700 ${fontSize * 1.25}px system-ui, sans-serif`;
+  for (const [text, p] of thirds) {
+    if (!isVisible([p, [0, 0, 1]], params)) continue;
+    const [px, py] = project(p, params);
+    const d = fontSize * 0.8;
+    haloText(ctx, text, px + side[0] * d, py + side[1] * d, SCREEN_COLORS.center, fontSize,
+      side[0] >= 0 ? 'left' : 'right');
+  }
+  ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
 
   if (step < 4) return;
 
   // Screen direction of the head's "up", so the notes follow the tilt
-  const up = rotate([0, -1, 0], params);
-  const upLen = Math.hypot(up[0], up[1]) || 1;
-  const upXY = [up[0] / upLen, up[1] / upLen];
-
-  const { noseY, eyeY, mouthY } = getLoomisLevels(params);
-  const s = nearSide(params);
+  const upXY = screenDir([0, -1, 0], params, [0, -1]);
   const note = (text, x, y, above) => {
     const { p, ns } = frontPoint(x, y, noseY);
     if (!isVisible(ns, params)) return;

@@ -13,11 +13,8 @@ export function ControlPanel({
   // Loomis controls
   loomisEnabled,
   onLoomisEnabledChange,
-  loomisParams,
   loomisOptions,
   onLoomisOptionsChange,
-  onLoomisResetPose,
-  onLoomisResetThirds,
   onLoomisResetAll,
   canAutoPlace,
   autoPlacing,
@@ -76,11 +73,8 @@ export function ControlPanel({
           <LoomisControls
             enabled={loomisEnabled}
             onEnabledChange={onLoomisEnabledChange}
-            params={loomisParams}
             options={loomisOptions}
             onOptionsChange={onLoomisOptionsChange}
-            onResetPose={onLoomisResetPose}
-            onResetThirds={onLoomisResetThirds}
             onResetAll={onLoomisResetAll}
             canAutoPlace={canAutoPlace}
             autoPlacing={autoPlacing}
