@@ -62,6 +62,8 @@ export function LoomisOverlay({ width, height, zoom, panOffset, params, options,
     drawLoomis(ctx, params, {
       step: options.step,
       lineWidth: 1.6 / zoom,
+      // Labels grow with the head on screen (zooming in makes them bigger), within readable limits
+      fontSize: Math.min(Math.max(params.radius * zoom * 0.075, 13), 40) / zoom,
       mode: 'screen',
       showHidden: options.showHidden,
       showLabels: options.showLabels,

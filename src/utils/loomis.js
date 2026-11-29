@@ -137,6 +137,7 @@ export function getLoomisLevels(params) {
  * Widths are in eye widths (E).
  */
 function getRatioTexts(params) {
+  const { noseY, eyeY, mouthY } = getLoomisLevels(params);
   const eyeW = params.eyeOuter - params.eyeInner;
   const inE = (w) => approxFraction(w / eyeW, 'E');
   return {
@@ -144,8 +145,8 @@ function getRatioTexts(params) {
     browToNose: approxFraction(params.noseRatio),
     noseToChin: approxFraction(params.chinRatio),
     brow: inE(2 * SIDE_X),
-    eyes: `${approxFraction(params.eyeLevel)} down`,
-    mouth: `${approxFraction(params.mouthLevel)} down`,
+    eyes: `${inE(eyeY)} below brow`,
+    mouth: `${inE(mouthY - noseY)} below nose`,
     eyeGap: inE(2 * params.eyeInner),
     noseW: inE(2 * params.noseHalfW),
     mouthW: inE(2 * params.mouthHalfW)
@@ -351,13 +352,14 @@ function strokePath(ctx, pts) {
  *   showLabels label brow / nose / chin lines
  *   showRatios (screen only) write the proportions on the lines, in ball radii (R) and eye widths (E)
  *   showIdeal  ghost lines where the ideal (equal thirds) nose and chin would be
+ *   fontSize   label size in image units (default: from lineWidth)
  */
 export function drawLoomis(ctx, params, {
-  step, lineWidth, mode = 'screen', showHidden = true, showLabels = true, showRatios = false, showIdeal = false
+  step, lineWidth, mode = 'screen', showHidden = true, showLabels = true, showRatios = false, showIdeal = false,
+  fontSize = lineWidth * 7.5
 }) {
   const screen = mode === 'screen';
   const ratios = screen && showRatios ? getRatioTexts(params) : null;
-  const fontSize = lineWidth * 7.5;
 
   const drawRun = (pts, group, visible, dashed) => {
     if (pts.length < 2) return;
@@ -509,16 +511,16 @@ function drawRatioNotes(ctx, params, step, ratios, fontSize) {
 
   // Screen direction of the head's "up", so the notes follow the tilt
   const upXY = screenDir([0, -1, 0], params, [0, -1]);
-  const note = (text, x, y, above) => {
+  const note = (text, x, y, above, color = SCREEN_COLORS.features) => {
     const { p, ns } = frontPoint(x, y, noseY);
     if (!isVisible(ns, params)) return;
     const [px, py] = project(p, params);
     const d = fontSize * (above ? 0.95 : -1.25);
-    haloText(ctx, text, px + upXY[0] * d, py + upXY[1] * d, SCREEN_COLORS.features, fontSize);
+    haloText(ctx, text, px + upXY[0] * d, py + upXY[1] * d, color, fontSize);
   };
   note('E', s * (params.eyeInner + params.eyeOuter) / 2, eyeY, true);
   note(ratios.eyeGap, 0, eyeY, true);
-  note(ratios.noseW, 0, noseY, false);
+  note(ratios.noseW, 0, noseY, false, SCREEN_COLORS.thirds); // on the (yellow) nose line
   note(ratios.mouthW, 0, mouthY, false);
 }
 

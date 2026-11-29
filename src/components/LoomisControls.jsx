@@ -8,7 +8,7 @@ const HANDLE_HELP =
 
 const RATIO_HELP =
   'Red numbers: the thirds along the center line, with hairline → brow as 1 (it is set by the ball). ' +
-  'Widths are in eye widths (E). + / − = a little over / under.';
+  'Widths, and how far the eyes sit below the brow and the mouth below the nose, are in eye widths (E).';
 
 /**
  * Head construction controls

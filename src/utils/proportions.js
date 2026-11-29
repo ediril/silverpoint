@@ -1,15 +1,19 @@
 /**
- * Short, easy-to-judge ratio labels for the on-screen construction: "¾R", "1¼E", "⅔R+", "⅓−".
- * A trailing + / − means "a little over / under" (more than 5% off the nearest easy value).
+ * Short ratio labels for the on-screen construction: "1⅛", "⅓", "E", "1¼E".
+ * Rounded to the nearest third, quarter or eighth.
  */
 
 const FRACTIONS = [
   [0, ''],
+  [1 / 8, '⅛'],
   [1 / 4, '¼'],
   [1 / 3, '⅓'],
+  [3 / 8, '⅜'],
   [1 / 2, '½'],
+  [5 / 8, '⅝'],
   [2 / 3, '⅔'],
-  [3 / 4, '¾']
+  [3 / 4, '¾'],
+  [7 / 8, '⅞']
 ];
 
 /** Nearest easy value, e.g. 0.74 → { value: 0.75, label: '¾' }, 1.27 → { value: 1.25, label: '1¼' }. */
@@ -29,9 +33,8 @@ function nearest(x) {
   return best;
 }
 
-/** Nearest easy value with its unit, then + / − when it's a little over / under. */
+/** Nearest easy value with its unit. */
 export function approxFraction(x, unit = '') {
-  const { value, label } = nearest(Math.max(x, 0.01));
-  if (Math.abs(x - value) / value <= 0.05) return `${label}${unit}`;
-  return `${label}${unit}${x > value ? '+' : '−'}`;
+  const { label } = nearest(Math.max(x, 0.01));
+  return label === '1' && unit ? unit : `${label}${unit}`; // "E", not "1E"
 }
