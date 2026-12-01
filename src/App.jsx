@@ -25,8 +25,16 @@ import { renderEmbossWebGL } from './utils/webglEmbossRenderer';
 import { drawLoomis, createDefaultLoomis, DEFAULT_LOOMIS_OPTIONS } from './utils/loomis';
 import { autoPlaceLoomis } from './utils/autoPlace';
 
-import jenniferImageUrl from './assets/people/jennifer.jpg';
-import einsteinImageUrl from './assets/people/einstein.jpeg';
+// Sample photos for local testing. The folder is gitignored and only listed by the dev server
+// (see vite.config.js), so the photos never reach the repo or a production build.
+import sampleImageUrls from 'virtual:sample-images';
+
+const SAMPLE_IMAGES = sampleImageUrls.map((url) => {
+  const name = url.split('/').pop().replace(/\.[^.]+$/, '');
+  return { url, name: name.charAt(0).toUpperCase() + name.slice(1) };
+});
+const IS_LOCALHOST = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+const SHOW_SAMPLES = IS_LOCALHOST && SAMPLE_IMAGES.length > 0;
 
 const MIN_WIDTH = 600; // Lowered for iPad support
 
@@ -559,21 +567,22 @@ function App() {
                 )}
               </FileButton>
 
-              <Menu withinPortal position="bottom-end">
-                <Menu.Target>
-                  <Button variant="light" loading={isLoading}>
-                    Sample Images
-                  </Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Item onClick={() => loadImageFromUrl(jenniferImageUrl, 'Jennifer (built-in)')}>
-                    Jennifer
-                  </Menu.Item>
-                  <Menu.Item onClick={() => loadImageFromUrl(einsteinImageUrl, 'Einstein (built-in)')}>
-                    Einstein
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
+              {SHOW_SAMPLES && (
+                <Menu withinPortal position="bottom-end">
+                  <Menu.Target>
+                    <Button variant="light" loading={isLoading}>
+                      Sample Images
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    {SAMPLE_IMAGES.map(({ url, name }) => (
+                      <Menu.Item key={url} onClick={() => loadImageFromUrl(url, `${name} (sample)`)}>
+                        {name}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Dropdown>
+                </Menu>
+              )}
 
               <Button variant="light" onClick={fitToView} disabled={!image}>
                 Fit to View

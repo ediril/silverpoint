@@ -14,6 +14,10 @@ npm run dev
 
 Then open http://localhost:5173 in your browser.
 
+### Sample Images
+
+For local testing, put photos in `src/assets/samples/` (gitignored). A *Sample Images* menu then lists them when the app runs on `localhost` or `127.0.0.1` in the dev server. They are never committed and never included in a production build.
+
 ### Viewing on Mobile
 
 To view the app on your phone or tablet:
@@ -26,7 +30,7 @@ This exposes the server on your local network. Connect your mobile device to the
 
 ## Usage
 
-1. **Upload an image** - Click "Upload Image" or drag-and-drop a JPG, PNG, or WebP file
+1. **Load an image** - Click "Load Image" and pick a JPG, PNG, or WebP file
 2. **Navigate** - Scroll to zoom, drag to pan, click "Fit to View" to reset
 3. **Head construction** (Loomis method) - Turn on *Show Construction*, then click *Auto-place* to detect the face and fit the construction to it, or fit it by hand. Either way, fine-tune with the handles:
    - drag the blue cross at the lower left of the ball to move it, the blue square to resize, the white knob to tilt; dragging anywhere else pans the photo
@@ -58,8 +62,29 @@ npm ci
 npm run build
 ```
 
-2. Upload the *contents* of `dist/` to your hosting web root (often `public_html/`) or to a subfolder (e.g. `public_html/sketch-helper/`).
+2. Upload the *contents* of `dist/` to your hosting web root (often `public_html/`) or to a subfolder (e.g. `public_html/silverpoint/`).
 
 3. Visit your site URL. You should see `index.html` load and the app work with no Node/npm on the server.
 
 To publish updates: re-run `npm run build` and re-upload `dist/` (especially `dist/assets/`).
+
+## License
+
+Silverpoint is source-available under the [PolyForm Strict License 1.0.0](LICENSE).
+Use is free of charge for the purposes permitted by that license, including:
+
+- Any noncommercial purpose.
+- The personal uses listed in the license, such as personal study and hobby
+  projects, without any anticipated commercial application.
+- Use by charitable organizations, educational institutions, public research
+  organizations, public safety or health organizations, environmental protection
+  organizations, and government institutions, regardless of funding source or
+  obligations resulting from funding.
+
+This license grants no rights to modify or redistribute Silverpoint or create works
+based on it. The full license governs; this summary does not grant additional
+permissions.
+
+Commercial use outside those permissions requires a separate paid license.
+Contact [Emrah Diril](mailto:emrah@diril.org) for pricing and a commercial
+agreement before beginning such use.

@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 
 _images_/
+# Sample photos for local testing (never committed or built)
+src/assets/samples/
+
+# Vite cache
+.vite/

@@ -32,7 +32,7 @@ export function LoomisControls({
 
   return (
     <Stack gap="sm">
-      <Text fw={600} size="sm">HEAD</Text>
+      <Text fw={600} size="sm">LOOMIS</Text>
 
       <Switch
         label="Show Construction"
